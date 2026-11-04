@@ -1,23 +1,77 @@
 <!DOCTYPE html>
 <html xmlns:th="https://www.thymeleaf.org" lang="zh-CN">
-  <head th:fragment="head(title, description)">
+  <head th:fragment="head(title, description, type)">
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <th:block th:with="desc=${description != null ? description : site.subtitle}">
-      <meta name="description" th:if="${!#strings.isEmpty(desc)}" th:content="${desc}" />
-      <meta property="og:title" th:content="${title}" />
-      <meta property="og:description" th:if="${!#strings.isEmpty(desc)}" th:content="${desc}" />
-      <meta property="og:type" content="website" />
-    </th:block>
-    <!-- canonical / og:url：当前页面完整地址（修复全站指向首页的 SEO 问题） -->
-    <!-- 注意：site.url 自带尾斜杠，拼接前需先裁掉，否则会产出 https://boommanpro.cn//post 这样的畸形地址 -->
     <th:block
-      th:with="pagePath = ${#ctx.getExchange().getRequest().getPathWithinApplication()},
-               baseUrl = ${#strings.endsWith(site.url, '/') ? #strings.substring(site.url, 0, #strings.length(site.url) - 1) : site.url},
-               canonicalPath = ${pagePath == null || #strings.isEmpty(pagePath) || pagePath == '/' ? '/' : pagePath}"
+      th:with="
+        siteTitle = ${#strings.isEmpty(site.title) ? '博客' : site.title},
+        pageType = ${type == null || #strings.isEmpty(type) ? 'website' : type},
+        isArticle = ${pageType == 'article'},
+        pageTitle = ${#strings.isEmpty(title) ? siteTitle : title},
+        fullTitle = ${#strings.equals(pageTitle, siteTitle) ? siteTitle : pageTitle + ' · ' + siteTitle},
+        pagePath = ${#ctx.getExchange().getRequest().getPathWithinApplication()},
+        baseUrl = ${#strings.endsWith(site.url, '/') ? #strings.substring(site.url, 0, #strings.length(site.url) - 1) : site.url},
+        canonicalPath = ${pagePath == null || #strings.isEmpty(pagePath) || pagePath == '/' ? '/' : pagePath},
+        canonicalUrl = ${baseUrl + canonicalPath}"
     >
-      <link rel="canonical" th:href="${baseUrl + canonicalPath}" />
-      <meta property="og:url" th:content="${baseUrl + canonicalPath}" />
+      <title th:text="${fullTitle}">博客</title>
+
+      <!-- 描述兜底：作者摘要 > 文章正文提炼（去代码/标签/多余空白）> 站点副标题 -->
+      <th:block
+        th:with="
+          bodyText = ${isArticle and post != null and post.content != null ? (!#strings.isEmpty(post.content.raw) ? post.content.raw : post.content.content) : ''},
+          noCodeText = ${#strings.isEmpty(bodyText) ? '' : bodyText.replaceAll('(?s)\x3C(pre|code|script|style)[^>]*>.*?\x3C/\1>|```.*?```|!\[[^\]]*\]\([^)]*\)', ' ')},
+          noLinkText = ${#strings.isEmpty(noCodeText) ? '' : noCodeText.replaceAll('\[([^\]]*)\]\([^)]*\)', '$1')},
+          noTagText = ${#strings.isEmpty(noLinkText) ? '' : noLinkText.replaceAll('(?m)\x3C[^>]+>|^[#>*\-+]+\s*|[`*_~]{1,3}', ' ')},
+          flatText = ${#strings.isEmpty(noTagText) ? '' : #strings.trim(noTagText.replaceAll('\s+', ' '))},
+          autoDesc = ${#strings.isEmpty(flatText) ? '' : #strings.abbreviate(flatText, 140)},
+          finalDesc = ${!#strings.isEmpty(description) ? #strings.trim(description.replaceAll('\s+', ' ')) : (isArticle ? autoDesc : (#strings.isEmpty(site.subtitle) ? siteTitle : site.subtitle))}"
+      >
+        <meta name="description" th:if="${!#strings.isEmpty(finalDesc)}" th:content="${finalDesc}" />
+        <meta property="og:title" th:content="${fullTitle}" />
+        <meta property="og:description" th:if="${!#strings.isEmpty(finalDesc)}" th:content="${finalDesc}" />
+        <meta property="og:type" th:content="${pageType}" />
+        <meta property="og:url" th:content="${canonicalUrl}" />
+        <link rel="canonical" th:href="${canonicalUrl}" />
+
+        <th:block th:if="${isArticle}">
+          <meta property="article:published_time" th:if="${post.spec.publishTime != null}"
+                th:content="${#dates.format(post.spec.publishTime, 'yyyy-MM-dd''T''HH:mm:ssXXX')}" />
+          <meta property="article:modified_time" th:if="${post.status.lastModifyTime != null}"
+                th:content="${#dates.format(post.status.lastModifyTime, 'yyyy-MM-dd''T''HH:mm:ssXXX')}" />
+          <th:block
+            th:with="
+              coverRaw = ${post.spec.cover},
+              coverUrl = ${#strings.isEmpty(coverRaw) ? (site.logo != null ? site.logo : '') : (#strings.startsWith(coverRaw, 'http') ? coverRaw : baseUrl + (#strings.startsWith(coverRaw, '/') ? coverRaw : '/' + coverRaw))}"
+          >
+            <!-- 结构化数据：字符串通过 th:inline="javascript" 序列化，自动转义引号/尖括号 -->
+            <script type="application/ld+json" th:inline="javascript">
+              {
+                "@context": "https://schema.org",
+                "@type": "BlogPosting",
+                "headline": [[${post.spec.title}]],
+                "description": [[${finalDesc}]],
+                "datePublished": [[${post.spec.publishTime != null ? #dates.format(post.spec.publishTime, 'yyyy-MM-dd''T''HH:mm:ssXXX') : ''}]],
+                "dateModified": [[${post.status.lastModifyTime != null ? #dates.format(post.status.lastModifyTime, 'yyyy-MM-dd''T''HH:mm:ssXXX') : ''}]],
+                "author": {
+                  "@type": "Person",
+                  "name": [[${post.owner != null ? post.owner.displayName : siteTitle}]]
+                },
+                "image": [[${coverUrl}]],
+                "mainEntityOfPage": {
+                  "@type": "WebPage",
+                  "@id": [[${canonicalUrl}]]
+                },
+                "publisher": {
+                  "@type": "Organization",
+                  "name": [[${siteTitle}]]
+                }
+              }
+            </script>
+          </th:block>
+        </th:block>
+      </th:block>
     </th:block>
     <link th:if="${!#strings.isEmpty(site.logo)}" rel="icon" th:href="${site.logo}" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

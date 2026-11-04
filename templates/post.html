@@ -3,6 +3,7 @@
   th:replace="~{modules/layout :: html (title = ${post.spec.title},
     description = ${post.status.excerpt},
     active = 'post',
+    type = 'article',
     variant = 'inner',
     content = ~{::content})}"
   xmlns:th="https://www.thymeleaf.org"

@@ -3,9 +3,9 @@
   xmlns:th="https://www.thymeleaf.org"
   lang="zh-CN"
   data-theme="light"
-  th:fragment="html (title, description, active, variant, content)"
+  th:fragment="html (title, description, active, variant, content, type)"
 >
-  <th:block th:replace="~{modules/head :: head(${title}, ${description})}" />
+  <th:block th:replace="~{modules/head :: head(${title}, ${description}, ${type})}" />
 
   <body>
     <div class="progress-bar" id="progressBar" aria-hidden="true"></div>

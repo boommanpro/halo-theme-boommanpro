@@ -5,6 +5,7 @@
     active = 'home',
     variant = 'home',
     navLabel = '01 / 封面故事',
+    type = 'website',
     content = ~{::content})}"
   xmlns:th="https://www.thymeleaf.org"
 >
@@ -99,7 +100,18 @@
               <h3 class="featured-title">
                 <a th:href="${featuredPost.status.permalink}" th:text="${featuredPost.spec.title}"></a>
               </h3>
-              <p class="featured-excerpt" th:text="${featuredPost?.status?.excerpt}"></p>
+              <th:block
+                th:with="
+                  featuredFull = ${postFinder.getByName(featuredPost.metadata.name)},
+                  fBody = ${featuredFull != null and featuredFull.content != null ? (!#strings.isEmpty(featuredFull.content.raw) ? featuredFull.content.raw : featuredFull.content.content) : ''},
+                  fNoCode = ${#strings.isEmpty(fBody) ? '' : fBody.replaceAll('(?s)\x3C(pre|code|script|style)[^>]*>.*?\x3C/\1>|```.*?```|!\[[^\]]*\]\([^)]*\)', ' ')},
+                  fNoLink = ${#strings.isEmpty(fNoCode) ? '' : fNoCode.replaceAll('\[([^\]]*)\]\([^)]*\)', '$1')},
+                  fNoTag = ${#strings.isEmpty(fNoLink) ? '' : fNoLink.replaceAll('(?m)\x3C[^>]+>|^[#>*\-+]+\s*|[`*_~]{1,3}', ' ')},
+                  fFlat = ${#strings.isEmpty(fNoTag) ? '' : #strings.trim(fNoTag.replaceAll('\s+', ' '))},
+                  fSummary = ${!#strings.isEmpty(featuredPost.status.excerpt) ? featuredPost.status.excerpt : (#strings.isEmpty(fFlat) ? '' : #strings.abbreviate(fFlat, 140))}"
+              >
+                <p class="featured-excerpt" th:if="${!#strings.isEmpty(fSummary)}" th:text="${fSummary}"></p>
+              </th:block>
               <a class="featured-more" th:href="${featuredPost.status.permalink}"
                 >阅读全文 <span class="arr">→</span></a
               >
