@@ -12,7 +12,6 @@
     <th:block th:with="posts = ${postFinder.listByTag(1, 0, tag.metadata.name)}">
       <div class="container">
         <div class="page-hero">
-          <p class="page-kicker">标签</p>
           <h1 class="page-title" th:text="'#' + ${tag.spec.displayName}"></h1>
           <p class="page-desc" th:text="'共 ' + ${posts.total} + ' 篇文章'"></p>
         </div>

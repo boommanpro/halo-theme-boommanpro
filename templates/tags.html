@@ -11,7 +11,6 @@
   <th:block th:fragment="content">
     <div class="container">
       <div class="page-hero">
-        <p class="page-kicker">标签</p>
         <h1 class="page-title">标签</h1>
         <p class="page-desc" th:with="tags = ${tagFinder.listAll()}">
           共 <span th:text="${#lists.size(tags)}"></span> 个标签

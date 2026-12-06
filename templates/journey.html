@@ -24,7 +24,7 @@
         margin-left: -50vw;
         margin-right: -50vw;
         border-top: 1px solid var(--line);
-        border-bottom: 1px solid var(--line);
+        /* 只保留页脚上方那一道分隔线，避免底部出现两条线 */
         /* 让 100vw 不产生横向滚动（规避滚动条宽度） */
         box-sizing: border-box;
       }
@@ -32,6 +32,8 @@
         height: min(88svh, 940px);
         min-height: 480px;
         display: block;
+        /* 插件自带的上下边框会和本区块/页脚的分隔线叠成两条线，这里统一去掉 */
+        border: 0;
       }
 
       @media (max-width: 680px) {

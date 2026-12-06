@@ -472,6 +472,11 @@ html .site-footer {
   padding-top: clamp(36px, 3.6vw, 52px);
 }
 
+// 列表页：去掉标题上方的英文眉题后，原来给眉题预留的顶部留白显得过重
+html .page-hero {
+  padding-top: clamp(20px, 2.4vw, 34px);
+}
+
 // 文章页：正文起始与区块间距同步收紧
 html .post-layout {
   padding-top: clamp(32px, 3.4vw, 52px);
