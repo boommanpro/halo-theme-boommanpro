@@ -11,7 +11,7 @@
   <th:block th:fragment="content">
     <div class="container">
       <div class="page-hero">
-        <p class="page-kicker">ARCHIVES</p>
+        <p class="page-kicker">归档</p>
         <h1 class="page-title">归档</h1>
         <p class="page-desc" th:with="allPosts = ${postFinder.list(1, 0)}">
           共收录 <span th:text="${#lists.size(allPosts.items)}"></span> 篇 · 按时间倒序

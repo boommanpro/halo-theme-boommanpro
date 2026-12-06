@@ -36,7 +36,7 @@
 
             <!-- 版权声明 -->
             <div class="post-copyright" th:if="${!#strings.isEmpty(theme.config.post.copyright)}">
-              <div class="copyright-title">COPYRIGHT</div>
+              <div class="copyright-title">版权声明</div>
               <p th:text="${theme.config.post.copyright}"></p>
             </div>
 
@@ -63,7 +63,7 @@
             <!-- 相关文章 -->
             <div class="related-posts" th:if="${!#lists.isEmpty(post.categories)}">
               <th:block th:with="recommend = ${postFinder.listByCategory(1, theme.config.post.related_count + 1, post.categories[0].metadata.name)}">
-                <div class="related-title" th:if="${recommend != null && !#lists.isEmpty(recommend.items)}">RELATED · 相关阅读</div>
+                <div class="related-title" th:if="${recommend != null && !#lists.isEmpty(recommend.items)}">相关阅读</div>
                 <div class="article-list" th:if="${recommend != null && !#lists.isEmpty(recommend.items)}">
                   <a
                     class="article-row"
@@ -89,7 +89,7 @@
 
             <!-- 评论 -->
             <div class="post-comment" th:if="${theme.config.global.comment_enabled}">
-              <div class="related-title">COMMENTS · 评论</div>
+              <div class="related-title">评论</div>
               <div id="comment">
                 <halo:comment
                   group="content.halo.run"
@@ -102,7 +102,7 @@
 
           <!-- 目录：桌面侧栏 / 移动端折叠面板 -->
           <details class="post-toc" id="postToc" th:if="${theme.config.post.toc_enabled}" aria-label="文章目录" open>
-            <summary class="toc-title">CONTENTS</summary>
+            <summary class="toc-title">目录</summary>
             <div class="toc-list"></div>
           </details>
         </div>

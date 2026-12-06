@@ -12,7 +12,7 @@
     <th:block th:with="posts = ${postFinder.listByCategory(1, 0, category.metadata.name)}">
       <div class="container">
         <div class="page-hero">
-          <p class="page-kicker">CATEGORY</p>
+          <p class="page-kicker">分类</p>
           <h1 class="page-title" th:text="${category.spec.displayName}"></h1>
           <p class="page-desc" th:text="'共 ' + ${posts.total} + ' 篇文章'"></p>
         </div>

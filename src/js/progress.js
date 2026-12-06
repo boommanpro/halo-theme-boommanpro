@@ -2,7 +2,9 @@
 export function initProgress() {
   const bar = document.getElementById('progressBar');
   const topBtn = document.getElementById('backToTop');
+  const root = document.documentElement;
   let ticking = false;
+  let lastY = 0;
 
   function update() {
     const h = document.documentElement;
@@ -12,6 +14,11 @@ export function initProgress() {
     }
     if (topBtn) {
       topBtn.classList.toggle('is-show', h.scrollTop > 400);
+      // 向下阅读时收起，往回滚才出现（手机端由样式表接管显示）
+      if (Math.abs(h.scrollTop - lastY) >= 6) {
+        root.classList.toggle('bt-hide', h.scrollTop > lastY);
+        lastY = h.scrollTop;
+      }
     }
     ticking = false;
   }
