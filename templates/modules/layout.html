@@ -66,11 +66,16 @@
     <!-- ==================== 报头（全站统一尺寸） ==================== -->
     <header class="masthead">
       <div class="container masthead-inner">
+        <!-- 刊名末尾的句点渲染为主题色（与页脚一致）：句点单独包在 .dot 里 -->
         <a
           class="wordmark"
           th:href="${site.url}"
-          th:utext="${theme.config.global.wordmark != null && !#strings.isEmpty(theme.config.global.wordmark) ? theme.config.global.wordmark : site.title}"
-          >boommanpro<span class="dot">.</span></a
+          th:with="wm=${theme.config.global.wordmark != null && !#strings.isEmpty(theme.config.global.wordmark) ? theme.config.global.wordmark : site.title}"
+          ><span th:utext="${#strings.endsWith(wm, '.') ? #strings.substring(wm, 0, #strings.length(wm) - 1) : wm}">boommanpro</span><span
+            class="dot"
+            th:if="${#strings.endsWith(wm, '.')}"
+            >.</span
+          ></a
         >
         <div class="masthead-side">
           <span class="masthead-tagline" th:text="${theme.config.global.masthead_tagline}"></span>
@@ -168,7 +173,11 @@
               class="f-wordmark"
               th:with="wm=${theme.config.global.wordmark != null && !#strings.isEmpty(theme.config.global.wordmark) ? theme.config.global.wordmark : site.title}"
             >
-              <span th:text="${#strings.substring(wm, 0, #strings.length(wm) - 1)}">boommanpro</span><span th:text="${#strings.substring(wm, #strings.length(wm) - 1)}">.</span>
+              <!-- 与报头同一规则：刊名以句点结尾时把句点单独包进 .dot 染成主题色，否则整串原样输出 -->
+              <th:block th:if="${#strings.endsWith(wm, '.')}"
+                ><span th:text="${#strings.substring(wm, 0, #strings.length(wm) - 1)}">boommanpro</span><span class="dot">.</span></th:block
+              >
+              <span th:unless="${#strings.endsWith(wm, '.')}" th:text="${wm}">boommanpro</span>
             </div>
             <p class="f-tagline" th:text="${theme.config.footer.tagline}"></p>
           </div>

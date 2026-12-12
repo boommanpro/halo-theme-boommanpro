@@ -8,8 +8,9 @@
   xmlns:th="https://www.thymeleaf.org"
 >
   <th:block th:fragment="content">
+    <!-- 文章取 11 篇而不是 10 篇：第 1 篇用作下面的「封面故事」，文章索引从第 2 篇起显示满 10 行 -->
     <th:block
-      th:with="recentPosts = ${postFinder.list(1, 10)},
+      th:with="recentPosts = ${postFinder.list(1, 11)},
                featuredPost = ${recentPosts.items != null and !#lists.isEmpty(recentPosts.items) ? recentPosts.items[0] : null},
                skillUrl = ${#strings.isEmpty(theme.config.featured.skill_page_url) ? '/skill' : theme.config.featured.skill_page_url},
                secondaryUrl = ${theme.config.hero.cta_secondary_url}"
@@ -141,14 +142,16 @@
             <h2 class="sec-title">文章索引</h2>
           </div>
 
+          <!-- 第 1 篇（iter.index == 0）已经在上面作为「封面故事」展示，这里跳过它；编号从 01 重新数起 -->
           <div class="article-list" id="articleList">
             <a
               class="article-row"
               th:each="post, iter : ${recentPosts.items}"
+              th:if="${iter.index > 0}"
               th:href="${post.status.permalink}"
               data-reveal
             >
-              <span class="row-no" th:text="${#numbers.formatInteger(iter.count, 2)}"></span>
+              <span class="row-no" th:text="${#numbers.formatInteger(iter.index, 2)}"></span>
               <span class="row-main">
                 <span class="row-title" th:text="${post.spec.title}"></span>
               </span>
@@ -220,7 +223,14 @@
           </div>
 
           <div class="about-grid">
-            <div data-reveal>
+            <div class="about-intro" data-reveal>
+              <!-- 作者像：主题设置里填了图片地址才显示。建议用透明底的 PNG，墨线直接落在纸面上 -->
+              <figure
+                class="about-portrait"
+                th:if="${theme.config.about.avatar != null && !#strings.isEmpty(theme.config.about.avatar)}"
+              >
+                <img th:src="${theme.config.about.avatar}" th:alt="${theme.config.about.name}" />
+              </figure>
               <h3 class="about-name" th:text="${theme.config.about.name}"></h3>
               <p class="about-motto" th:text="${theme.config.about.motto}"></p>
               <p class="about-bio" th:text="${theme.config.about.bio}"></p>

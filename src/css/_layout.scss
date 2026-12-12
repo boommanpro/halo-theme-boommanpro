@@ -288,7 +288,9 @@
   font-size: clamp(38px, 6vw, 84px);
   line-height: 0.95;
 
-  span {
+  // 只给刊名末尾的句点上主题色（模板把句点单独包在 .dot 里），刊名本身沿用页脚的文字色。
+  // 写成 span 会把整串刊名都染成主题色，成了全页最大的一块强调色。
+  .dot {
     color: var(--accent);
   }
 }

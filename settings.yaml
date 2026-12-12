@@ -190,7 +190,8 @@ spec:
         - $formkit: text
           name: mock_caption
           label: 示意图注
-          value: "SKILLSHOW · HALO 插件界面示意"
+          value: "我的 Skill"
+          help: 显示在卡片框下方、「进入 Skill 中心」链接的左边，用一句话说明这些卡片是什么
         - $formkit: text
           name: skill_page_url
           label: Skill 页面路径
@@ -312,6 +313,12 @@ spec:
           name: bio
           label: 简介
           value: "1996 年生，山西大学软件工程本科，8 年 Java 后台开发经验。正在用 AI Coding 的方式，重新定义一个人能做多少事。"
+        - $formkit: attachment
+          name: avatar
+          label: 作者像
+          accepts:
+            - "image/*"
+          help: 显示在姓名上方。建议用透明底的 PNG，手绘的墨线可以直接落在纸面上；留空则不显示
         - $formkit: repeater
           name: rows
           label: 信息列表

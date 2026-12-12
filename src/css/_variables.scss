@@ -28,6 +28,9 @@
   --accent-ring: rgba(193, 74, 24, 0.2);
   --term-bg: #17130F;
   --term-ink: #E9E3D6;
+  // 首页宣言横幅：浅色模式下是墨底纸字
+  --manifesto-bg: #1C1917;
+  --manifesto-ink: #F6F3EC;
 
   // 正文列宽上限：中文一行 50 字上下，再宽容易串行；只在很大屏上生效
   --post-measure: 880px;
@@ -50,6 +53,10 @@
   --accent-ring: rgba(224, 138, 79, 0.26);
   --term-bg: #17130F;
   --term-ink: #E9E3D6;
+  // 宣言横幅：深色模式下墨色是浅的，再用它会反过来成了全页最亮的一块；
+  // 改成比纸面略亮的暖色底，文字回到常规墨色
+  --manifesto-bg: #221E1A;
+  --manifesto-ink: #EAE4D8;
 
   color-scheme: dark;
 }
