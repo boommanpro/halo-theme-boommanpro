@@ -1,69 +1,31 @@
-// 站点导航：当前页高亮（按路径精确/前缀匹配）+ 子菜单下拉
-// 说明：服务端 contains(active) 匹配在自定义路由前缀（如归档挂到 /post）时失效，
-// 这里以浏览器实际路径为准重新计算 is-active。
-function normalizePath(p) {
-  if (!p) return '';
-  try {
-    const u = new URL(p, location.origin);
-    let path = u.pathname;
-    if (path.length > 1) path = path.replace(/\/+$/, '');
-    return path;
-  } catch (e) {
-    return p;
-  }
-}
-
-function isLocalHref(href) {
-  if (!href || href.charAt(0) === '#') return false;
-  if (href.charAt(0) === '/') return true;
-  try {
-    return new URL(href, location.origin).host === location.host;
-  } catch (e) {
-    return false;
-  }
-}
-
-export function initNavActive() {
-  const links = document.querySelectorAll('.site-nav .nav-link, .site-nav .nav-drop-link');
-  if (!links.length) return;
-
-  const current = normalizePath(location.pathname) || '/';
-
-  // 收集所有命中项，取最长路径（最精确）的作为当前项
-  let best = null; // { link }
-  links.forEach((a) => {
-    const href = a.getAttribute('href');
-    if (!isLocalHref(href)) return;
-    const path = normalizePath(href);
-    if (!path) return;
-    const hit = path === '/' ? current === '/' : current === path || current.indexOf(path + '/') === 0;
-    if (hit && (!best || path.length > best.path.length)) {
-      best = { link: a, path: path };
-    }
-  });
-
-  // 重新计算所有 is-active（覆盖服务端的 contains 猜测）
-  const activeSet = new Set();
-  if (best) {
-    activeSet.add(best.link);
-    // 命中的是子项时，其父项 nav-link 一并高亮
-    const item = best.link.closest('.nav-item');
-    const parentLink = item ? item.querySelector('.nav-link') : null;
-    if (parentLink && parentLink !== best.link) activeSet.add(parentLink);
-  }
-  links.forEach((a) => {
-    a.classList.toggle('is-active', activeSet.has(a));
-  });
-}
-
+// 站点导航：子菜单下拉。当前项的高亮在服务端按路径判定（见 modules/layout.html）。
 export function initNavDrop() {
   const items = document.querySelectorAll('.nav-item');
   if (!items.length) return;
+  const canHover = () => window.matchMedia('(hover: hover)').matches;
+  const focusVisible = (el) => {
+    try {
+      return el.matches(':focus-visible');
+    } catch (e) {
+      return false;
+    }
+  };
+  // 最近一次按下指针设备的时间：用来区分「键盘移入焦点」和「点按带来的焦点」
+  let pointerAt = -1e9;
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      pointerAt = performance.now();
+    },
+    true
+  );
   let openItem = null;
 
   function place(drop, link) {
     const rect = link.getBoundingClientRect();
-    drop.style.left = rect.left + 'px';
+    // 靠近右边缘时左移，避免下拉被视口裁掉
+    const left = Math.min(rect.left, window.innerWidth - drop.offsetWidth - 8);
+    drop.style.left = Math.max(8, left) + 'px';
     drop.style.top = rect.bottom + 'px';
   }
 
@@ -79,11 +41,14 @@ export function initNavDrop() {
     openItem = item;
   }
 
-  function close() {
+  function close(restoreFocus) {
     if (!openItem) return;
     const link = openItem.querySelector('.nav-link');
     openItem.classList.remove('is-open');
-    if (link) link.setAttribute('aria-expanded', 'false');
+    if (link) {
+      link.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) link.focus();
+    }
     openItem = null;
   }
 
@@ -94,33 +59,45 @@ export function initNavDrop() {
 
     // 桌面：悬停展开
     item.addEventListener('mouseenter', () => {
-      if (window.matchMedia('(hover: hover)').matches) open(item);
+      if (canHover()) open(item);
     });
     item.addEventListener('mouseleave', () => {
-      if (window.matchMedia('(hover: hover)').matches) close();
+      if (canHover()) close();
     });
 
     // 触屏：首次点击展开，再次点击放行跳转
     link.addEventListener('click', (e) => {
-      if (window.matchMedia('(hover: hover)').matches) return;
+      if (canHover()) return;
       if (openItem === item) return;
       e.preventDefault();
       open(item);
     });
+
+    // 键盘：焦点落在菜单项内的链接上即展开，焦点离开整个菜单项即收起。
+    // 触屏点按也会带来焦点，不算数（否则会跳过上面的「首次点击展开」）：
+    // 优先看 :focus-visible，不支持它的浏览器再看焦点之前 500ms 内有没有按下指针设备
+    item.addEventListener('focusin', (e) => {
+      if (focusVisible(e.target) || performance.now() - pointerAt > 500) open(item);
+    });
+    item.addEventListener('focusout', (e) => {
+      if (!item.contains(e.relatedTarget)) close();
+    });
+    link.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      open(item);
+      const first = drop.querySelector('a');
+      if (first) first.focus();
+    });
   });
 
-  // 点击外部 / ESC / 滚动时收起
+  // 点击外部 / ESC / 滚动与缩放时收起
   document.addEventListener('click', (e) => {
     if (openItem && !openItem.contains(e.target)) close();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') close();
+    if (e.key === 'Escape') close(true);
   });
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (openItem) close();
-    },
-    { passive: true }
-  );
+  window.addEventListener('scroll', () => close(), { passive: true });
+  window.addEventListener('resize', () => close());
 }

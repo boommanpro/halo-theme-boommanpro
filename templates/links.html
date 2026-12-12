@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <html
   th:replace="~{modules/layout :: html (title = '友情链接',
-    description = ${site.subtitle},
-    active = 'links',
+    description = '',
     variant = 'inner',
     type = 'website',
     content = ~{::content})}"
@@ -20,7 +19,14 @@
           <h2 class="link-group-title" th:unless="${#strings.isEmpty(group.spec.displayName)}" th:text="${group.spec.displayName}"></h2>
           <div class="link-grid">
             <a class="link-card" th:each="link : ${group.links}" th:href="${link.spec.url}" target="_blank" rel="noopener">
-              <img class="link-logo" th:src="${link.spec.logo}" th:alt="${link.spec.displayName}" loading="lazy" />
+              <img
+                class="link-logo"
+                th:if="${!#strings.isEmpty(link.spec.logo)}"
+                th:src="${link.spec.logo}"
+                th:alt=""
+                loading="lazy"
+                decoding="async"
+              />
               <span>
                 <span class="link-name" th:text="${link.spec.displayName}"></span>
                 <span class="link-desc" th:if="${!#strings.isEmpty(link.spec.description)}" th:text="${link.spec.description}"></span>

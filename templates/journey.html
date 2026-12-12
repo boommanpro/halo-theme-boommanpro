@@ -2,7 +2,6 @@
 <html
   th:replace="~{modules/layout :: html (title = ${singlePage.spec.title},
     description = ${singlePage.status.excerpt},
-    active = 'journey',
     variant = 'inner',
     type = 'website',
     content = ~{::content})}"
@@ -42,14 +41,42 @@
           min-height: 440px;
         }
       }
+
+      /* 构建署名：挂在场景说明行的最左侧，沿用插件那行的小字规格 */
+      .j-street-full .j-credit {
+        color: inherit;
+        opacity: 0.75;
+      }
     </style>
 
     <section class="j-street-full" aria-label="交互式旅程">
+      <!-- 整页是画布，没有可读的标题：给读屏与搜索引擎补一个页面标题和说明 -->
+      <h1 class="sr-only" th:text="${singlePage.spec.title}"></h1>
+      <p class="sr-only" th:if="${!#strings.isEmpty(singlePage.status.excerpt)}" th:text="${singlePage.status.excerpt}"></p>
       <div id="journey-street" class="journey-street" aria-label="3D 纸墨小街：拖动环顾，点击建筑阅读">
         <noscript>启用 JavaScript 才能漫步这条 3D 小街。</noscript>
       </div>
     </section>
 
     <script type="module" th:src="@{/plugins/JourneyHome/assets/street.js}"></script>
+
+    <script>
+      // street.js 异步生成 .scene-caption（建筑数 / 归档入口 / 时段），
+      // 等它出现后把构建署名插到这一行的最左侧
+      (function () {
+        var host = document.getElementById('journey-street');
+        if (!host) return;
+        function inject() {
+          var caption = host.querySelector('.scene-caption');
+          if (!caption || caption.querySelector('.j-credit')) return;
+          var credit = document.createElement('span');
+          credit.className = 'j-credit';
+          credit.textContent = '由 gpt-6-astra 构建';
+          caption.insertBefore(credit, caption.firstChild);
+        }
+        inject();
+        new MutationObserver(inject).observe(host, { childList: true, subtree: true });
+      })();
+    </script>
   </th:block>
 </html>

@@ -1,11 +1,13 @@
 {
   "name": "halo-theme-boommanpro",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "description": "纸与墨（Paper & Ink）风格的 Halo 个人技术期刊主题",
   "scripts": {
     "build": "vite build",
     "dev": "vite build --watch",
-    "zip": "vite build && node export-zip.js"
+    "zip": "vite build && node export-zip.js",
+    "fonts": "python3 scripts/sync-fonts.py",
+    "fonts:check": "python3 scripts/sync-fonts.py --check"
   },
   "keywords": [
     "halo",

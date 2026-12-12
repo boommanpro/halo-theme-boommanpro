@@ -1,22 +1,35 @@
 <!DOCTYPE html>
 <html
-  th:replace="~{modules/layout :: html (title = ${error.status} + ' · ' + ${#strings.defaultString(error.title, 'Error')},
-    description = ${site.subtitle},
-    active = 'error',
+  th:replace="~{modules/layout :: html (title = ${#strings.equals(error.status, '404') ? '页面不存在' : (#strings.startsWith(#strings.defaultString(error.status, '0'), '5') ? '服务器开小差了' : '出错了')},
+    description = '',
     variant = 'inner',
     type = 'website',
     content = ~{::content})}"
   xmlns:th="https://www.thymeleaf.org"
 >
-  <th:block th:fragment="content">
+  <th:block
+    th:fragment="content"
+    th:with="code = ${#strings.defaultString(error.status, '404')},
+      message = ${code == '404' ? '你要找的页面不存在，或已被移动。'
+        : (code == '403' ? '你没有访问这个页面的权限。'
+        : (code == '401' ? '请先登录后再访问。'
+        : (#strings.startsWith(code, '5') ? '服务器遇到了一点问题，请稍后再试。' : '请求未能完成。')))}"
+  >
     <div class="container">
       <div class="error-wrap">
-        <div class="error-code">
-          <span th:text="${#strings.substring(error.status, 0, 1)}">4</span><span class="dot" th:text="${#strings.substring(error.status, 1, 2)}">0</span><span th:text="${#strings.substring(error.status, 2, 3)}">4</span>
+        <div class="error-code" th:if="${#strings.length(code) == 3}" aria-hidden="true">
+          <span th:text="${#strings.substring(code, 0, 1)}">4</span><span class="dot" th:text="${#strings.substring(code, 1, 2)}">0</span><span th:text="${#strings.substring(code, 2, 3)}">4</span>
         </div>
-        <p class="error-msg" th:text="${#strings.defaultString(error.title, 'PAGE NOT FOUND')} + ' · ' + ${#strings.defaultString(error.detail, '该页面不存在或已被移除')}"></p>
+        <div class="error-code" th:if="${#strings.length(code) != 3}" th:text="${code}"></div>
+        <h1 class="error-msg" th:text="${message}">该页面不存在或已被移除</h1>
+        <!-- 服务器错误时带上请求 ID，方便对照日志排查 -->
+        <p
+          class="error-id"
+          th:if="${#strings.startsWith(code, '5') and error.properties != null and error.properties['requestId'] != null}"
+          th:text="'请求 ID：' + ${error.properties['requestId']}"
+        ></p>
         <div class="hero-cta" style="justify-content: center">
-          <a class="btn btn-solid" th:href="${site.url}">返回首页</a>
+          <a class="btn btn-solid" th:href="@{/}">返回首页</a>
           <a
             class="btn btn-ghost"
             th:href="@{${#strings.isEmpty(theme.config.global.archive_prefix) ? '/archives' : theme.config.global.archive_prefix}}"

@@ -15,10 +15,8 @@ export default defineConfig({
       output: {
         entryFileNames: '[name].js',
         assetFileNames: '[name][extname]',
-        chunkFileNames: '[name].[hash].js',
-        manualChunks: {
-          highlight: ['highlight.js']
-        }
+        // 代码高亮库在文章页按需动态引入，单独成块；其余页面不再下载
+        chunkFileNames: '[name].[hash].js'
       }
     },
     sourcemap: false

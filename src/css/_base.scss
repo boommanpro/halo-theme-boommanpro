@@ -1,4 +1,4 @@
-// 基础样式：重置 / 正文 / 纸张纹理 / 按钮 / 入场动效
+// 基础样式：重置 / 正文 / 纸张纹理 / 按钮 / 入场动效 / 无障碍工具类
 
 *,
 *::before,
@@ -78,14 +78,48 @@ img {
   padding-inline: clamp(20px, 4vw, 48px);
 }
 
+// ---------- 无障碍 ----------
+// 只给读屏软件朗读的文字
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// 「跳到正文」：键盘 Tab 的第一个落点，获得焦点前不占位、不显示
+.skip-link {
+  position: absolute;
+  top: -64px;
+  left: 16px;
+  z-index: 400;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 14px;
+  text-decoration: none;
+  border-radius: 2px;
+  transition: top 0.15s ease;
+
+  &:focus {
+    top: 12px;
+  }
+}
+
 // ---------- 按钮 ----------
 .btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  letter-spacing: 0.12em;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   padding: 14px 28px;
   border-radius: 2px;
   text-decoration: none;
@@ -152,6 +186,7 @@ img {
 }
 
 // ---------- 入场动效 ----------
+// 仅当脚本可用（html.js）时才先隐藏，由 IntersectionObserver 进入视口后显示
 .js [data-reveal] {
   opacity: 0;
   transform: translateY(26px);
@@ -162,6 +197,18 @@ img {
 .js [data-reveal].is-in {
   opacity: 1;
   transform: none;
+}
+
+// 手机上位移和时长减半，取消逐行延迟
+@media (max-width: 720px) {
+  .js [data-reveal]:not(.is-in) {
+    transform: translateY(8px);
+  }
+
+  .js [data-reveal] {
+    transition-duration: 0.3s;
+    transition-delay: 0s;
+  }
 }
 
 // ---------- 返回顶部 ----------
@@ -193,5 +240,21 @@ img {
     opacity: 1;
     visibility: visible;
     transform: none;
+  }
+}
+
+// 手机：避开底部安全区；向下阅读时隐藏，往回滚才出现
+@media (max-width: 720px) {
+  .back-to-top {
+    width: 44px;
+    height: 44px;
+    right: 12px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  html.bt-hide .back-to-top {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
   }
 }

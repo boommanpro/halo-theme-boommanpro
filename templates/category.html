@@ -1,37 +1,38 @@
 <!DOCTYPE html>
 <html
   th:replace="~{modules/layout :: html (title = ${category.spec.displayName},
-    description = ${category.spec.description},
-    active = 'categories',
+    description = ${!#strings.isEmpty(category.spec.description) ? category.spec.description : ''},
     variant = 'inner',
     type = 'website',
     content = ~{::content})}"
   xmlns:th="https://www.thymeleaf.org"
 >
-  <th:block th:fragment="content">
-    <th:block th:with="posts = ${postFinder.listByCategory(1, 0, category.metadata.name)}">
-      <div class="container">
-        <div class="page-hero">
-          <h1 class="page-title" th:text="${category.spec.displayName}"></h1>
-          <p class="page-desc" th:text="'共 ' + ${posts.total} + ' 篇文章'"></p>
-        </div>
-
-        <div class="article-list">
-          <a class="article-row" th:each="post, iter : ${posts.items}" th:href="${post.status.permalink}">
-            <span class="row-no" th:text="${#numbers.formatInteger(iter.count, 2)}"></span>
-            <span class="row-main">
-              <span class="row-title" th:text="${post.spec.title}"></span>
-              <span class="row-cats">
-                <th:block th:each="cat, catIter : ${post.categories}">
-                  <th:block th:if="${catIter.index > 0}"> · </th:block>[[${cat.spec.displayName}]]
-                </th:block>
-              </span>
-            </span>
-            <span class="row-date" th:text="${#dates.format(post.spec.publishTime, 'yyyy-MM-dd')}"></span>
-            <span class="row-arrow" aria-hidden="true">→</span>
-          </a>
-        </div>
+  <th:block th:fragment="content" th:with="posts = ${postFinder.listByCategory(1, 0, category.metadata.name)}">
+    <div class="container">
+      <div class="page-hero">
+        <h1 class="page-title" th:text="${category.spec.displayName}"></h1>
+        <p class="page-desc">
+          <span th:if="${!#strings.isEmpty(category.spec.description)}" th:text="${category.spec.description} + ' · '"></span>共
+          <span th:text="${posts.total}"></span> 篇文章
+        </p>
       </div>
-    </th:block>
+
+      <div class="article-list" th:if="${posts.items != null and !#lists.isEmpty(posts.items)}">
+        <a class="article-row" th:each="post, iter : ${posts.items}" th:href="${post.status.permalink}">
+          <span class="row-no" th:text="${#numbers.formatInteger(iter.count, 2)}"></span>
+          <span class="row-main">
+            <span class="row-title" th:text="${post.spec.title}"></span>
+            <span class="row-cats">
+              <th:block th:each="cat, catIter : ${post.categories}">
+                <th:block th:if="${catIter.index > 0}"> · </th:block>[[${cat.spec.displayName}]]
+              </th:block>
+            </span>
+          </span>
+          <span class="row-date" th:text="${#dates.format(post.spec.publishTime, 'yyyy-MM-dd')}"></span>
+          <span class="row-arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
+      <p class="empty-note" th:if="${posts.items == null or #lists.isEmpty(posts.items)}">这个分类下还没有文章。</p>
+    </div>
   </th:block>
 </html>

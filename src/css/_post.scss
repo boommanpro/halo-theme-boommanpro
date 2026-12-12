@@ -1,78 +1,26 @@
 // 文章详情 / 自定义页面：文章头 / 正文排版 / 终端风代码块 / TOC / 上下篇 / 相关文章 / 评论
 
 // ---------- 页面骨架 ----------
+// 正文列封顶在 --post-measure（默认 880px），目录紧随其后，整组居中；
+// 容器装得下时与原来一致，只有在很大屏上才不再无限拉宽
 .post-layout {
+  --toc-width: 220px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
+  grid-template-columns: minmax(0, var(--post-measure)) var(--toc-width);
+  justify-content: center;
   gap: clamp(36px, 5vw, 72px);
   align-items: start;
-  padding-top: clamp(40px, 6vw, 72px);
+  padding-top: clamp(32px, 3.4vw, 52px);
 }
 
 .post-layout--single {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, var(--post-measure));
 }
 
-@media (max-width: 1100px) {
-  .post-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  // TOC 变为正文上方的折叠面板（details/summary）
-  .post-toc {
-    position: static;
-    order: -1;
-    display: block;
-    border: 1px solid var(--line);
-    background: var(--card);
-    padding: 0;
-    margin-bottom: 32px;
-    max-height: none;
-    overflow: visible;
-
-    .toc-title {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      cursor: pointer;
-      padding: 12px 16px;
-      margin: 0;
-      list-style: none;
-      user-select: none;
-
-      &::-webkit-details-marker {
-        display: none;
-      }
-
-      &::after {
-        content: "+";
-        font-size: 16px;
-        color: var(--ink-3);
-        transition: transform 0.2s ease;
-      }
-    }
-
-    &[open] .toc-title::after {
-      content: "−";
-    }
-
-    .toc-list {
-      padding: 6px 16px 14px;
-      border-top: 1px solid var(--line);
-    }
-
-    a {
-      margin-left: 0;
-      padding-left: 10px;
-    }
-  }
-}
-
-// 大屏适配：正文列随容器加宽而撑满（不再锁 760px / 860px），
-// 与右侧 TOC 保持固定间隙，避免正文与目录之间出现大片留白
+// 大屏适配：目录列随容器加宽
 @media (min-width: 1440px) {
   .post-layout {
-    grid-template-columns: minmax(0, 1fr) 240px;
+    --toc-width: 240px;
   }
 }
 
@@ -81,10 +29,10 @@
   display: flex;
   gap: 16px;
   flex-wrap: wrap;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
   color: var(--accent-ink);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.02em;
   margin-bottom: 22px;
 
   a {
@@ -100,20 +48,27 @@
   .sep {
     color: var(--ink-3);
   }
+
+  // 日期用等宽
+  > span:last-child {
+    font-family: var(--font-mono);
+    letter-spacing: 0;
+  }
 }
 
 .post-title {
   font-family: var(--font-serif);
   font-weight: 900;
-  font-size: clamp(30px, 4.6vw, 64px);
-  line-height: 1.22;
+  font-size: clamp(27px, 3.4vw, 44px);
+  line-height: 1.3;
   letter-spacing: 0.01em;
   margin-bottom: 22px;
 }
 
 .post-excerpt {
-  font-size: 16.5px;
-  font-weight: 300;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.8;
   color: var(--ink-2);
   max-width: 52ch;
   margin-bottom: 28px;
@@ -123,19 +78,49 @@
   display: flex;
   gap: 22px;
   flex-wrap: wrap;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.1em;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  letter-spacing: 0.02em;
   color: var(--ink-3);
   border-top: 1px solid var(--line-strong);
   border-bottom: 1px solid var(--line);
   padding: 14px 0;
-  margin-bottom: clamp(36px, 5vw, 56px);
 
   span {
     display: inline-flex;
     align-items: center;
     gap: 7px;
+  }
+}
+
+// 文章头与正文之间的留白挂在 header 上：
+// 留白若挂在 .post-meta 上，会和标签行的上外边距折叠，把标签推到离信息栏 56px、离正文只有十几像素的位置
+.post-layout > article > header {
+  margin-bottom: clamp(36px, 5vw, 56px);
+}
+
+// 文章标签
+.post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+
+  .tag {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--ink-2);
+    text-decoration: none;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 11px;
+    transition: color 0.2s, border-color 0.2s;
+
+    &:hover {
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
   }
 }
 
@@ -222,7 +207,7 @@
     background: var(--accent-soft);
     padding: 14px 22px;
     color: var(--ink-2);
-    font-weight: 300;
+    font-weight: 400;
 
     p + p {
       margin-top: 0.6em;
@@ -249,9 +234,9 @@
     line-height: 1.7;
 
     th {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      letter-spacing: 0.1em;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      letter-spacing: 0.02em;
       color: var(--ink-2);
       text-align: left;
     }
@@ -321,6 +306,11 @@
   }
 }
 
+// 代码高亮插件会在脚本接管前把代码块模糊掉；没有脚本时应保持可读
+html:not(.js) .post-content pre:has(code) {
+  filter: none !important;
+}
+
 // ---------- highlight.js 纸墨配色（终端深底） ----------
 .hljs-comment,
 .hljs-quote {
@@ -376,11 +366,13 @@
 }
 
 // ---------- TOC ----------
+// 桌面：粘滞在侧栏
 .post-toc {
   position: sticky;
   top: 90px;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  letter-spacing: 0.02em;
   border-left: 1px solid var(--line-strong);
   padding-left: 20px;
   max-height: calc(100vh - 140px);
@@ -389,10 +381,15 @@
 }
 
 .toc-title {
-  font-size: 11px;
-  letter-spacing: 0.24em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   color: var(--ink-3);
   margin-bottom: 14px;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
 }
 
 .toc-list {
@@ -455,9 +452,9 @@
   }
 
   .pn-label {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.18em;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    letter-spacing: 0.1em;
     color: var(--ink-3);
   }
 
@@ -474,14 +471,131 @@
     align-items: flex-end;
   }
 
+  // 没有上一篇 / 下一篇时用占位撑住两栏
   &.is-empty {
     visibility: hidden;
   }
 }
 
+// ---------- 相关文章 / 版权 ----------
+.related-posts {
+  margin-top: clamp(44px, 6vw, 64px);
+}
+
+.related-title,
+.copyright-title {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+  margin-bottom: 16px;
+}
+
+.post-copyright {
+  margin-top: clamp(40px, 5vw, 56px);
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 18px 22px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.copyright-permalink {
+  margin-top: 8px;
+  font-size: 12.5px;
+  word-break: break-all;
+
+  a {
+    color: var(--ink-3);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--accent-ink);
+    }
+  }
+}
+
+// ---------- 评论区 ----------
+.post-comment {
+  margin-top: clamp(48px, 6vw, 72px);
+  border-top: 4px double var(--line-strong);
+  padding-top: 30px;
+}
+
+// ---------- 平板及以下：单列，目录移到「标题之后、正文之前」 ----------
+// 这一段放在 .post-toc 基础规则之后，否则同特异度下会被后面的粘滞规则盖回去
+@media (max-width: 1100px) {
+  .post-layout {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  // 让文章头的子元素直接参与网格排序
+  .post-layout > article {
+    display: contents;
+  }
+
+  .post-layout > article > header {
+    order: -2;
+    margin-bottom: 20px;
+  }
+
+  // TOC 变为正文上方的折叠面板（details/summary），不再粘滞，免得滚动时盖住正文
+  .post-toc {
+    position: static;
+    order: -1;
+    display: block;
+    border: 1px solid var(--line);
+    background: var(--card);
+    padding: 0;
+    margin-bottom: 28px;
+    max-height: none;
+    overflow: visible;
+
+    .toc-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      padding: 12px 16px;
+      margin: 0;
+      user-select: none;
+
+      &::after {
+        content: "+";
+        font-size: 16px;
+        color: var(--ink-3);
+        transition: transform 0.2s ease;
+      }
+    }
+
+    &[open] .toc-title::after {
+      content: "−";
+    }
+
+    .toc-list {
+      padding: 6px 16px 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    a {
+      margin-left: 0;
+      padding-left: 10px;
+    }
+  }
+}
+
 @media (max-width: 720px) {
+  .post-layout {
+    padding-top: 22px;
+  }
+
   .post-nav {
     grid-template-columns: 1fr;
+  }
+
+  .post-excerpt {
+    font-size: 16px;
   }
 
   .post-content {
@@ -513,76 +627,5 @@
 
   .post-copyright {
     padding: 14px 16px;
-  }
-}
-
-// ---------- 相关文章 / 版权 ----------
-.related-posts {
-  margin-top: clamp(44px, 6vw, 64px);
-}
-
-.related-title,
-.copyright-title {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.24em;
-  color: var(--ink-3);
-  margin-bottom: 16px;
-}
-
-.post-copyright {
-  margin-top: clamp(40px, 5vw, 56px);
-  border: 1px solid var(--line);
-  background: var(--card);
-  padding: 18px 22px;
-  font-size: 13.5px;
-  color: var(--ink-2);
-}
-
-// ---------- 评论区 ----------
-.post-comment {
-  margin-top: clamp(48px, 6vw, 72px);
-  border-top: 4px double var(--line-strong);
-  padding-top: 30px;
-}
-
-// ---------- 分页 ----------
-.pagination {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 10px;
-  margin-top: clamp(36px, 5vw, 56px);
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-
-  a,
-  span {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 38px;
-    height: 38px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
-    color: var(--ink-2);
-    text-decoration: none;
-    transition: all 0.22s ease;
-  }
-
-  a:hover {
-    border-color: var(--ink-2);
-    color: var(--ink);
-  }
-
-  .is-current {
-    background: var(--ink);
-    color: var(--bg);
-    border-color: var(--ink);
-  }
-
-  .is-disabled {
-    opacity: 0.35;
-    pointer-events: none;
   }
 }

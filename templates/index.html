@@ -1,10 +1,8 @@
 <!DOCTYPE html>
 <html
   th:replace="~{modules/layout :: html (title = ${site.title},
-    description = ${site.subtitle},
-    active = 'home',
+    description = '',
     variant = 'home',
-    navLabel = '01 / 封面故事',
     type = 'website',
     content = ~{::content})}"
   xmlns:th="https://www.thymeleaf.org"
@@ -12,11 +10,12 @@
   <th:block th:fragment="content">
     <th:block
       th:with="recentPosts = ${postFinder.list(1, 10)},
-               featuredPost = ${recentPosts.items != null && !#lists.isEmpty(recentPosts.items) ? recentPosts.items[0] : null}"
+               featuredPost = ${recentPosts.items != null and !#lists.isEmpty(recentPosts.items) ? recentPosts.items[0] : null},
+               skillUrl = ${#strings.isEmpty(theme.config.featured.skill_page_url) ? '/skill' : theme.config.featured.skill_page_url},
+               secondaryUrl = ${theme.config.hero.cta_secondary_url}"
     >
       <!-- ==================== Hero ==================== -->
       <section class="hero" aria-label="开篇">
-        <div class="vertical-note" aria-hidden="true" th:text="${theme.config.hero.vertical_note}"></div>
         <div class="container">
           <div class="hero-grid">
             <div class="hero-copy">
@@ -26,10 +25,10 @@
                 <a class="btn btn-solid" th:href="${theme.config.hero.cta_primary_url}" th:text="${theme.config.hero.cta_primary_text}"></a>
                 <a
                   class="btn btn-ghost"
-                  th:href="${theme.config.hero.cta_secondary_url}"
+                  th:href="${secondaryUrl}"
                   th:text="${theme.config.hero.cta_secondary_text}"
-                  th:target="${#strings.startsWith(theme.config.hero.cta_secondary_url, 'http') ? '_blank' : ''}"
-                  rel="noopener"
+                  th:target="${#strings.startsWith(secondaryUrl, 'http') ? '_blank' : null}"
+                  th:rel="${#strings.startsWith(secondaryUrl, 'http') ? 'noopener' : null}"
                 ></a>
               </div>
             </div>
@@ -38,7 +37,11 @@
               <div class="terminal" role="img" aria-label="终端演示">
                 <div class="terminal-bar">
                   <span class="t-dot"></span><span class="t-dot"></span><span class="t-dot"></span>
-                  <span class="terminal-title">boommanpro@journal — zsh</span>
+                  <span
+                    class="terminal-title"
+                    th:text="${!#strings.isEmpty(theme.config.hero.terminal_title) ? theme.config.hero.terminal_title : 'boommanpro@journal — zsh'}"
+                    >boommanpro@journal — zsh</span
+                  >
                 </div>
                 <div class="terminal-body">
                   <th:block th:each="line, iterStat : ${theme.config.hero.terminal}">
@@ -59,16 +62,16 @@
             </div>
           </div>
 
-          <div class="hero-stats" data-reveal style="--d:.15s">
+          <!-- 服务端直接渲染真实数字：原实现为占位符 00 + JS 滚动，首屏会有闪跳且爬虫读到 00。
+               勾选「实时统计」的项（旧配置里名为「写作存档」的项）由 postFinder 现算，避免配置数字过期。 -->
+          <div class="hero-stats" data-reveal style="--d:.15s" th:if="${theme.config.hero.stats != null}">
             <div class="stat" th:each="s : ${theme.config.hero.stats}">
               <div class="stat-no">
-                <!-- 服务端直接渲染真实数字：原实现为占位符 00 + JS 滚动，首屏会有闪跳且爬虫读到 00。
-                     「写作存档」约定为实时值：文章总数由 postFinder 现算，避免配置数字过期。 -->
                 <span
-                  th:text="${s.label == '写作存档'
-                    ? #numbers.formatInteger(postFinder.list(1, 1).total, 1)
-                    : #numbers.formatInteger(s.value, 2)}"
-                  >07</span
+                  th:with="live = ${s.live == true or (s.live == null and s.label == '写作存档')},
+                           shown = ${s.value instanceof T(java.lang.Number) ? #numbers.formatInteger(s.value, 1) : s.value}"
+                  th:text="${live ? #numbers.formatInteger(postFinder.list(1, 1).total, 1) : shown}"
+                  >7</span
                 ><span class="unit" th:text="${s.unit}"></span>
               </div>
               <div class="stat-label" th:text="${s.label}"></div>
@@ -83,7 +86,6 @@
           <div class="sec-head" data-reveal>
             <span class="sec-no">01</span>
             <h2 class="sec-title">封面故事</h2>
-            <span class="sec-en">COVER STORY</span>
           </div>
 
           <div class="featured-grid" th:if="${featuredPost != null}">
@@ -99,33 +101,21 @@
               <h3 class="featured-title">
                 <a th:href="${featuredPost.status.permalink}" th:text="${featuredPost.spec.title}"></a>
               </h3>
-              <th:block
-                th:with="
-                  featuredFull = ${postFinder.getByName(featuredPost.metadata.name)},
-                  fBody = ${featuredFull != null and featuredFull.content != null ? (!#strings.isEmpty(featuredFull.content.raw) ? featuredFull.content.raw : featuredFull.content.content) : ''},
-                  fNoCode = ${#strings.isEmpty(fBody) ? '' : fBody.replaceAll('(?s)\x3C(pre|code|script|style)[^>]*>.*?\x3C/\1>|```.*?```|!\[[^\]]*\]\([^)]*\)', ' ')},
-                  fNoLink = ${#strings.isEmpty(fNoCode) ? '' : fNoCode.replaceAll('\[([^\]]*)\]\([^)]*\)', '$1')},
-                  fNoTag = ${#strings.isEmpty(fNoLink) ? '' : fNoLink.replaceAll('(?m)\x3C[^>]+>|^[#>*\-+]+\s*|[`*_~]{1,3}', ' ')},
-                  fFlat = ${#strings.isEmpty(fNoTag) ? '' : #strings.trim(fNoTag.replaceAll('\s+', ' '))},
-                  fSummary = ${!#strings.isEmpty(featuredPost.status.excerpt) ? featuredPost.status.excerpt : (#strings.isEmpty(fFlat) ? '' : #strings.abbreviate(fFlat, 140))}"
-              >
-                <p class="featured-excerpt" th:if="${!#strings.isEmpty(fSummary)}" th:text="${fSummary}"></p>
-              </th:block>
-              <a class="featured-more" th:href="${featuredPost.status.permalink}"
-                >阅读全文 <span class="arr">→</span></a
-              >
+              <!-- 摘要取文章的 status.excerpt：Halo 在发布时会为空摘要自动生成，无需在模板里再解析正文 -->
+              <p class="featured-excerpt" th:if="${!#strings.isEmpty(featuredPost.status.excerpt)}" th:text="${featuredPost.status.excerpt}"></p>
+              <a class="featured-more" th:href="${featuredPost.status.permalink}">阅读全文 <span class="arr">→</span></a>
             </div>
 
             <div data-reveal style="--d:.12s" th:if="${theme.config.featured.mock_enabled}">
               <div class="browser-mock">
                 <div class="mock-inner">
-                  <div class="mock-bar">
-                    <span class="t-dot"></span><span class="t-dot"></span><span class="t-dot"></span>
-                    <span class="mock-url">boommanpro.cn/skill</span>
-                  </div>
                   <!-- 服务端渲染的 skill 卡为静态示意（无 JS 时的降级内容），
-                       页面脚本会用 /showcase-api 的真实技能数据重建并附上详情页链接。 -->
-                  <div class="skills-grid" id="homeSkillsGrid">
+                       页面脚本会用 skill-showcase 插件的实时数据重建并附上详情页链接。 -->
+                  <div
+                    class="skills-grid"
+                    id="homeSkillsGrid"
+                    th:attr="data-skill-api=${pluginFinder.available('SkillShowcase') ? '/showcase-api/skills' : null}, data-skill-url=${skillUrl}"
+                  >
                     <div class="skill-chip" th:classappend="${sk.hot == true ? 'is-hot' : ''}" th:each="sk : ${theme.config.featured.mock_skills}">
                       <span class="sk-badge" th:if="${sk.hot == true && !#strings.isEmpty(sk.badge)}" th:text="${sk.badge}"></span>
                       <span class="sk-name" th:text="${sk.name}"></span>
@@ -133,7 +123,10 @@
                     </div>
                   </div>
                 </div>
-                <p class="mock-caption" id="homeSkillsCaption" th:text="${theme.config.featured.mock_caption}"></p>
+                <p class="mock-caption">
+                  <span th:text="${theme.config.featured.mock_caption}"></span>
+                  <a th:href="${skillUrl}">进入 Skill 中心 →</a>
+                </p>
               </div>
             </div>
           </div>
@@ -146,7 +139,6 @@
           <div class="sec-head" data-reveal>
             <span class="sec-no">02</span>
             <h2 class="sec-title">文章索引</h2>
-            <span class="sec-en">INDEX</span>
           </div>
 
           <div class="article-list" id="articleList">
@@ -169,7 +161,7 @@
           <a
             class="archive-more"
             th:href="@{${#strings.isEmpty(theme.config.global.archive_prefix) ? '/archives' : theme.config.global.archive_prefix}}"
-            >查看完整归档 → </a
+            >查看完整归档 →</a
           >
         </div>
       </section>
@@ -191,30 +183,30 @@
           <div class="sec-head" data-reveal>
             <span class="sec-no">03</span>
             <h2 class="sec-title">精选项目</h2>
-            <span class="sec-en">SELECTED WORK</span>
           </div>
 
           <div class="projects-grid">
-            <a
-              class="project-card"
-              th:each="p, iter : ${theme.config.projects.items}"
-              th:href="${p.url}"
-              th:target="${#strings.startsWith(p.url, 'http') ? '_blank' : ''}"
-              rel="noopener"
-              data-reveal
-              th:styleappend="${iter.index % 3 == 1 ? '--d:.08s' : (iter.index % 3 == 2 ? '--d:.16s' : '')}"
-            >
-              <div class="pc-top">
-                <span th:text="'P·' + ${#numbers.formatInteger(iter.count, 2)}"></span>
-                <span th:text="${p.year}"></span>
-              </div>
-              <h3 class="pc-name" th:text="${p.name}"></h3>
-              <p class="pc-desc" th:text="${p.desc}"></p>
-              <div class="pc-tags" th:if="${p.tags != null && !p.tags.isEmpty()}">
-                <span class="pc-tag" th:each="tag : ${p.tags.split(',')}" th:if="${!tag.trim().isEmpty()}" th:text="${tag.trim()}"></span>
-              </div>
-              <span class="pc-link"><span th:text="${p.link_text}">访问仓库</span> <span class="arr">→</span></span>
-            </a>
+            <th:block th:each="p, iter : ${theme.config.projects.items}" th:with="ext = ${#strings.startsWith(p.url, 'http')}">
+              <a
+                class="project-card"
+                th:href="${p.url}"
+                th:target="${ext ? '_blank' : null}"
+                th:rel="${ext ? 'noopener' : null}"
+                data-reveal
+                th:styleappend="${iter.index % 3 == 1 ? '--d:.08s' : (iter.index % 3 == 2 ? '--d:.16s' : '')}"
+              >
+                <div class="pc-top">
+                  <span th:text="'P·' + ${#numbers.formatInteger(iter.count, 2)}"></span>
+                  <span th:text="${p.year}"></span>
+                </div>
+                <h3 class="pc-name" th:text="${p.name}"></h3>
+                <p class="pc-desc" th:text="${p.desc}"></p>
+                <div class="pc-tags" th:if="${p.tags != null && !p.tags.isEmpty()}">
+                  <span class="pc-tag" th:each="tag : ${p.tags.split(',')}" th:if="${!tag.trim().isEmpty()}" th:text="${tag.trim()}"></span>
+                </div>
+                <span class="pc-link"><span th:text="${p.link_text}">访问仓库</span> <span class="arr">→</span></span>
+              </a>
+            </th:block>
           </div>
         </div>
       </section>
@@ -225,7 +217,6 @@
           <div class="sec-head" data-reveal>
             <span class="sec-no">04</span>
             <h2 class="sec-title">关于</h2>
-            <span class="sec-en">ABOUT</span>
           </div>
 
           <div class="about-grid">
@@ -244,38 +235,6 @@
           </div>
         </div>
       </section>
-
-      <script>
-        // 首页 skill 卡：用 skill-showcase 插件的真实数据替换静态示意，
-        // 每张卡可点击进入 /skill 详情页；API 不可用时保留服务端渲染的降级内容。
-        (function () {
-          var grid = document.getElementById('homeSkillsGrid');
-          if (!grid || !window.fetch) return;
-          fetch('/showcase-api/skills')
-            .then(function (r) { return r.json(); })
-            .then(function (skills) {
-              if (!Array.isArray(skills) || !skills.length) return;
-              function esc(t) {
-                var d = document.createElement('div');
-                d.textContent = t == null ? '' : String(t);
-                return d.innerHTML;
-              }
-              grid.innerHTML = skills.slice(0, 6).map(function (s) {
-                var desc = (s.summary || '').replace(/\s+/g, ' ').slice(0, 26);
-                return '<a class="skill-chip" href="/skill#/d/' + encodeURIComponent(s.name) + '">' +
-                  (s.categoryName ? '<span class="sk-badge">' + esc(s.categoryName) + '</span>' : '') +
-                  '<span class="sk-name">' + esc(s.displayName || s.name) + '</span>' +
-                  '<span class="sk-desc">' + esc(desc) + '</span>' +
-                  '</a>';
-              }).join('');
-              var cap = document.getElementById('homeSkillsCaption');
-              if (cap) {
-                cap.innerHTML = '<a href="/skill">进入 skill 中心 →</a>';
-              }
-            })
-            .catch(function () { /* 保留降级内容 */ });
-        })();
-      </script>
     </th:block>
   </th:block>
 </html>

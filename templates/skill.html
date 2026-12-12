@@ -2,7 +2,6 @@
 <html
   th:replace="~{modules/layout :: html (title = 'Skill · 技能库',
     description = 'Skill 技能库',
-    active = 'skill',
     variant = 'inner',
     type = 'website',
     content = ~{::content})}"
@@ -37,7 +36,7 @@
 
       .sk-sub {
         font-size: 15px;
-        font-weight: 300;
+        font-weight: 400;
         color: var(--ink-2);
         margin-bottom: 30px;
       }
@@ -713,6 +712,9 @@
     </style>
 
     <div class="container sk-page">
+      <!-- 标题与内容都由脚本渲染：给读屏、搜索引擎和无 JS 访客留一份页面标题 -->
+      <h1 class="sr-only" th:text="${singlePage.spec.title}"></h1>
+      <noscript><p class="sk-sub">启用 JavaScript 后才能浏览技能库。</p></noscript>
       <div id="sk-root">
         <div class="sk-loading"><div class="sk-spinner"></div><p>LOADING…</p></div>
       </div>
@@ -832,7 +834,7 @@
         const catLabel = currentCategory ? (categories.find(c => c.name === currentCategory)?.displayName || currentCategory) : '';
 
         let html = `
-          <h1 class="sk-title">${escapeHtml(catLabel || '技能库')}</h1>
+          <h2 class="sk-title">${escapeHtml(catLabel || '技能库')}</h2>
           <p class="sk-sub">收录可复用的技能包 —— 文档、项目与演示站。</p>
           <div class="sk-toolbar">
             <div class="sk-cats">
@@ -1020,7 +1022,7 @@
               ${backBtn}
               <div class="sk-detail-head">
                 <div class="sk-detail-title-row">
-                  <h1 class="sk-detail-title">${escapeHtml(skill.displayName || skillName)}</h1>
+                  <h2 class="sk-detail-title">${escapeHtml(skill.displayName || skillName)}</h2>
                   ${versionBadge}
                 </div>
                 <div class="sk-badges" style="margin-bottom:12px;">
@@ -1055,7 +1057,7 @@
             updateContent(`
               ${backBtn}
               <div class="sk-detail-head">
-                <div class="sk-detail-title-row"><h1 class="sk-detail-title">${escapeHtml(skill.displayName || skillName)}</h1></div>
+                <div class="sk-detail-title-row"><h2 class="sk-detail-title">${escapeHtml(skill.displayName || skillName)}</h2></div>
                 <p class="sk-detail-summary">${escapeHtml(skill.summary || '外部链接')}</p>
                 <div class="sk-actions">
                   <a class="sk-btn is-primary" href="${escapeHtml(skill.externalUrl)}" target="_blank" rel="noopener">访问外链 ↗</a>
@@ -1073,7 +1075,7 @@
             ${backBtn}
             <div class="sk-detail-head">
               <div class="sk-detail-title-row">
-                <h1 class="sk-detail-title">${escapeHtml(skill.displayName || skillName)}</h1>
+                <h2 class="sk-detail-title">${escapeHtml(skill.displayName || skillName)}</h2>
                 ${skillVersion ? `<span class="sk-version">v${escapeHtml(skillVersion)}</span>` : ''}
               </div>
               <div class="sk-badges" style="margin-bottom:12px;">

@@ -21,6 +21,18 @@ spec:
           name: masthead_vol
           label: 报头卷号
           value: "个人技术期刊 · VOL.2026"
+        - $formkit: textarea
+          name: site_description
+          label: 站点描述
+          value: "王启孟的个人博客：记录 Java 后台开发、AI Coding 实践，以及 Halo 插件、工作流引擎等项目的构建笔记。"
+          rows: 3
+          help: 用于首页标题、列表页的 description 与全站分享摘要，建议 60–100 字。首页的 description 由主题输出，Halo「设置 → SEO」里的站点描述请留空，否则首页会出现两条。
+        - $formkit: attachment
+          name: og_image
+          label: 分享封面图
+          accepts:
+            - "image/*"
+          help: 文章没有设置封面时，分享到社交平台所用的图片（建议 1200×630）；留空则回退到站点 Logo
         - $formkit: repeater
           name: socials
           label: 顶部信息条链接
@@ -49,6 +61,7 @@ spec:
               value: true
             - label: 关闭
               value: false
+          help: 需要安装并启用「评论组件」插件
         - $formkit: text
           name: icp
           label: ICP 备案号
@@ -63,21 +76,16 @@ spec:
     - group: hero
       label: 首页 · 开篇
       formSchema:
-        - $formkit: text
-          name: kicker
-          label: 眉题
-          value: "PERSONAL JOURNAL OF CODE · 构建笔记"
-          help: 中英混排时中文部分尽量短，避免移动端折行出现孤字
         - $formkit: textarea
           name: title
           label: 大标题（支持 HTML）
           value: "把每一个想法，<br><em>编译</em>成可运行的<em>现实</em>。"
-          help: 可使用 br 换行、em 强调（强调部分显示为主题色）
+          help: 可使用 br 换行、em 强调（强调部分显示为主题色，且不会被拆到两行）
         - $formkit: textarea
           name: subtitle
           label: 副标题
           value: "我是王启孟，一名 Java 后台工程师。这里记录我用 AI Coding 构建的一切——从工作流引擎、Halo 插件，到声音克隆与浏览器脚本。写作即存档，构建即思考。"
-          help: 建议不要在正文中重复统计数字里的信息（如「7 年」），避免与统计区撞车
+          help: 建议不要在正文中重复统计数字里的信息（如「8 年」），避免与统计区撞车
         - $formkit: text
           name: cta_primary_text
           label: 主按钮文字
@@ -94,20 +102,18 @@ spec:
           name: cta_secondary_url
           label: 次按钮链接
           value: "https://github.com/boommanpro"
-        - $formkit: text
-          name: vertical_note
-          label: 竖排装饰文字
-          value: "爱生活 · 爱 CODING · 持续构建中"
+          help: 以 http 开头的链接会在新标签页打开
         - $formkit: repeater
           name: stats
           label: 统计数字（3 项）
           value:
-            - value: 7
+            - value: 8
               unit: 年
               label: 后端开发经验
             - value: 194
               unit: 篇
               label: 写作存档
+              live: true
             - value: 260
               unit: star
               label: 开源项目获星
@@ -123,7 +129,21 @@ spec:
               name: label
               label: 标签
               required: true
+            - $formkit: radio
+              name: live
+              label: 实时统计文章总数
+              value: false
+              options:
+                - label: 开启
+                  value: true
+                - label: 关闭
+                  value: false
+              help: 开启后忽略上面填写的数值，显示已发布的文章总数
           help: 建议填写可验证的真实数据（如归档页文章总数、GitHub 仓库与 star 数），并与首页「精选项目」卡片数量口径一致
+        - $formkit: text
+          name: terminal_title
+          label: 终端窗口标题
+          value: "boommanpro@journal — zsh"
         - $formkit: repeater
           name: terminal
           label: 终端演示内容
@@ -131,7 +151,7 @@ spec:
             - type: command
               text: "whoami"
             - type: output
-              text: "王启孟 · Java 后台 / AI Coding（7y）"
+              text: "王启孟 · Java 后台 / AI Coding（8y）"
             - type: command
               text: "cat ~/motto.txt"
             - type: output
@@ -168,13 +188,14 @@ spec:
             - label: 隐藏
               value: false
         - $formkit: text
-          name: mock_url
-          label: 示意浏览器地址
-          value: "boommanpro.cn/skills"
-        - $formkit: text
           name: mock_caption
           label: 示意图注
           value: "SKILLSHOW · HALO 插件界面示意"
+        - $formkit: text
+          name: skill_page_url
+          label: Skill 页面路径
+          value: "/skill"
+          help: 使用「Skill 技能中心」模板的页面地址，示意卡片与图注里的链接会指向这里；留空则使用 /skill
         - $formkit: repeater
           name: mock_skills
           label: 界面示意中的技能卡片
@@ -189,10 +210,6 @@ spec:
               desc: Word 长文写作
             - name: xlsx-skill
               desc: 表格数据处理
-            - name: web-skill
-              desc: 单页站点生成
-            - name: code-skill
-              desc: 代码审查重构
           children:
             - $formkit: text
               name: name
@@ -213,6 +230,7 @@ spec:
             - $formkit: text
               name: badge
               label: 角标（高亮时显示）
+          help: 启用 skill-showcase 插件后，这里的内容只作为接口不可用时的降级显示
 
     - group: manifesto
       label: 首页 · 宣言
@@ -267,6 +285,7 @@ spec:
               name: url
               label: 链接
               required: true
+              help: 以 http 开头的链接会在新标签页打开
             - $formkit: text
               name: year
               label: 年份
@@ -292,7 +311,7 @@ spec:
         - $formkit: textarea
           name: bio
           label: 简介
-          value: "1996 年生，山西大学软件工程本科，7 年 Java 后台开发经验。正在用 AI Coding 的方式，重新定义一个人能做多少事。"
+          value: "1996 年生，山西大学软件工程本科，8 年 Java 后台开发经验。正在用 AI Coding 的方式，重新定义一个人能做多少事。"
         - $formkit: repeater
           name: rows
           label: 信息列表
@@ -300,7 +319,7 @@ spec:
             - key: 现居 / 方向
               value: 中国 · 期望城市 北京
             - key: 经历
-              value: 7 年 Java 后台开发工程师
+              value: 8 年 Java 后台开发工程师
             - key: 教育
               value: 山西大学 · 软件工程 · 本科
             - key: 关注领域
@@ -349,6 +368,10 @@ spec:
           name: tagline
           label: 页脚标语
           value: "爱生活，爱 CODING ....."
+        - $formkit: number
+          name: since
+          label: 起始年份
+          help: 填写后页脚版权显示为「起始年份–当前年份」，留空则只显示当前年份
         - $formkit: text
           name: bottom_left
           label: 底部左侧文字
@@ -356,4 +379,5 @@ spec:
         - $formkit: text
           name: bottom_right
           label: 底部右侧文字
-          value: "纸与墨双主题 · NOTO SERIF SC × JETBRAINS MONO"
+          value: ""
+          help: 留空则不显示；备案号请填写在「全局」里

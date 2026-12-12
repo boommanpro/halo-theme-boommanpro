@@ -14,10 +14,10 @@
 // ---------- 顶部信息条 ----------
 .utility-bar {
   border-bottom: 1px solid var(--line);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-family: var(--font-sans);
+  font-size: 13px;
   color: var(--ink-2);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
 }
 
 .ub-inner {
@@ -44,12 +44,6 @@
       color: var(--accent-ink);
     }
   }
-}
-
-// 构建署名：顶部右侧最左侧，比链接更弱一档
-.ub-credit {
-  color: var(--ink-3);
-  letter-spacing: 0.02em;
 }
 
 // ---------- 报头 ----------
@@ -97,9 +91,9 @@
 }
 
 .masthead-vol {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.22em;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  letter-spacing: 0.02em;
   color: var(--ink-3);
 }
 
@@ -133,9 +127,9 @@
 }
 
 .nav-link {
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  letter-spacing: 0.1em;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  letter-spacing: 0.02em;
   color: var(--ink-2);
   text-decoration: none;
   padding: 8px 14px;
@@ -175,6 +169,36 @@
   }
 }
 
+// 站内搜索入口：与导航链接同字号，靠右放置（仅在启用「搜索组件」插件时渲染）
+.nav-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  margin-left: auto;
+  height: 34px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  &:hover {
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+}
+
 // 子菜单下拉（定位由 JS 以 fixed 方式设置，避免被横向滚动容器裁切）
 .nav-drop {
   position: fixed;
@@ -203,9 +227,9 @@
 
 .nav-drop-link {
   display: block;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  letter-spacing: 0.02em;
   color: var(--ink-2);
   text-decoration: none;
   padding: 7px 18px;
@@ -229,19 +253,24 @@
 
 .nav-current {
   margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.18em;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  letter-spacing: 0.02em;
   color: var(--ink-3);
   white-space: nowrap;
   padding-left: 16px;
 }
 
+// 搜索入口已经靠右，栏目指示紧跟其后即可
+.nav-search + .nav-current {
+  margin-left: 0;
+}
+
 // ---------- 页脚 ----------
 .site-footer {
   border-top: 4px double var(--line-strong);
-  margin-top: clamp(76px, 10vw, 128px);
-  padding: clamp(48px, 7vw, 84px) 0 36px;
+  margin-top: clamp(48px, 5vw, 72px);
+  padding: clamp(36px, 3.6vw, 52px) 0 36px;
 }
 
 .footer-grid {
@@ -265,9 +294,9 @@
 }
 
 .f-tagline {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.2em;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  letter-spacing: 0.02em;
   color: var(--ink-3);
   margin-top: 16px;
 }
@@ -276,13 +305,14 @@
   display: flex;
   gap: 26px;
   flex-wrap: wrap;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  letter-spacing: 0.02em;
 
   a {
     color: var(--ink-2);
     text-decoration: none;
-    letter-spacing: 0.1em;
+    letter-spacing: inherit;
     transition: color 0.2s;
 
     &:hover {
@@ -298,9 +328,10 @@
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  line-height: 1.7;
   color: var(--ink-3);
 
   a {
@@ -315,32 +346,56 @@
 }
 
 // ---------- 响应式 ----------
+// 手机：顶部三层（日期条 + 报头 + 导航）压成两层，日期条只留右侧链接悬浮在报头右上角
 @media (max-width: 720px) {
-  // 顶部信息条：日期截断，链接收紧
+  .utility-bar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 5;
+    border-bottom: 0;
+  }
+
   .ub-inner {
     gap: 10px;
-    min-height: 34px;
+    min-height: 58px;
+    padding-block: 0;
+    padding-left: 0;
   }
 
   #todayLine {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: none;
   }
 
   .ub-links {
-    gap: 12px;
-    flex-shrink: 0;
+    gap: 2px;
 
-    a {
-      font-size: 11px;
+    a:not(.ub-hide) {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 8px;
     }
   }
 
-  // 报头：收紧间距，副信息跟随左对齐
+  // 邮箱链接在窄屏隐藏，只保留在页脚
+  .ub-hide {
+    display: none;
+  }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
   .masthead {
-    padding: 26px 0 20px;
+    padding: 14px 0 12px;
+    border-bottom-width: 3px;
   }
 
   .masthead-inner {
@@ -350,26 +405,76 @@
   }
 
   .masthead-side {
+    display: none;
     text-align: left;
     padding-bottom: 0;
   }
 
-  // 导航：更矮的触控条
+  .wordmark {
+    display: block;
+    font-size: 26px;
+    line-height: 30px;
+  }
+
+  // 导航：不再被裁切，整条高度可点，文字与正文左对齐
   .nav-inner {
     height: 48px;
     gap: 0;
+    padding-inline: 10px;
   }
 
   .nav-link {
-    padding: 8px 11px;
-    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    height: 48px;
+    padding: 0 10px;
 
     .n {
       margin-right: 5px;
     }
+
+    &.is-active::after {
+      left: 10px;
+      right: 10px;
+    }
   }
 
-  // 页脚：左对齐堆叠
+  // 搜索入口只留图标，并粘在可横向滚动的导航条右端（左侧渐隐，盖住滚到下面的链接）
+  .nav-search {
+    position: sticky;
+    right: 10px;
+    height: 40px;
+    padding: 0 11px;
+    color: var(--ink);
+
+    &::before {
+      content: "";
+      position: absolute;
+      right: 100%;
+      top: 0;
+      bottom: 0;
+      width: 28px;
+      background: linear-gradient(90deg, transparent, var(--bg));
+      pointer-events: none;
+    }
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  .nav-search-text,
+  .nav-current {
+    display: none;
+  }
+
+  // 页脚：收紧留白，左对齐堆叠
+  .site-footer {
+    margin-top: 44px;
+    padding-top: 32px;
+  }
+
   .footer-grid {
     flex-direction: column;
     align-items: flex-start;
@@ -378,11 +483,18 @@
   }
 
   .f-links {
-    gap: 16px;
+    gap: 4px 20px;
   }
 
   .f-bottom {
     flex-direction: column;
     gap: 8px;
+  }
+
+  // 点击区域：统一到 44px 左右
+  :is(.f-links a, .f-bottom a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }

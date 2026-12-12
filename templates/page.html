@@ -2,7 +2,6 @@
 <html
   th:replace="~{modules/layout :: html (title = ${singlePage.spec.title},
     description = ${singlePage.status.excerpt},
-    active = 'page',
     variant = 'inner',
     type = 'website',
     content = ~{::content})}"
@@ -14,20 +13,26 @@
         <article>
           <header>
             <p class="post-kicker">
-              <span>PAGE</span>
-              <span class="sep">/</span>
-              <span th:text="${#dates.format(singlePage.spec.publishTime, 'yyyy-MM-dd')}"></span>
+              <span th:if="${singlePage.spec.publishTime != null}" th:text="${#dates.format(singlePage.spec.publishTime, 'yyyy-MM-dd')}"></span>
             </p>
             <h1 class="post-title" th:text="${singlePage.spec.title}"></h1>
-            <div class="post-meta">
-              <span>修订 · [[${#dates.format(singlePage.status.lastModifyTime, 'yyyy-MM-dd')}]]</span>
+            <div
+              class="post-meta"
+              th:if="${singlePage.status.lastModifyTime != null and singlePage.spec.publishTime != null and T(java.time.Duration).between(singlePage.spec.publishTime, singlePage.status.lastModifyTime).toHours() >= 24}"
+            >
+              <span th:text="'更新于 · ' + ${#dates.format(singlePage.status.lastModifyTime, 'yyyy-MM-dd')}"></span>
             </div>
           </header>
 
           <div class="post-content" th:utext="${singlePage.content.content}"></div>
 
-          <!-- 评论 -->
-          <div class="post-comment" th:if="${theme.config.global.comment_enabled && singlePage.spec.allowComment}">
+          <!-- 评论：仅在「评论组件」插件可用且页面允许评论时渲染 -->
+          <div
+            class="post-comment"
+            th:if="${(theme.config.global.comment_enabled == null or theme.config.global.comment_enabled)
+              and (singlePage.spec.allowComment == null or singlePage.spec.allowComment)
+              and pluginFinder.available('PluginCommentWidget')}"
+          >
             <div class="related-title">评论</div>
             <div id="comment">
               <halo:comment

@@ -3,11 +3,12 @@
   xmlns:th="https://www.thymeleaf.org"
   lang="zh-CN"
   data-theme="light"
-  th:fragment="html (title, description, active, variant, content, type)"
+  th:fragment="html (title, description, variant, content, type)"
 >
   <th:block th:replace="~{modules/head :: head(${title}, ${description}, ${type})}" />
 
   <body>
+    <a class="skip-link" href="#top">跳到正文</a>
     <div class="progress-bar" id="progressBar" aria-hidden="true"></div>
 
     <!-- ==================== 顶部信息条 ==================== -->
@@ -20,14 +21,13 @@
           >—</span
         >
         <div class="ub-links">
-          <span class="ub-credit">由 gpt-6-astra 构建</span>
           <th:block th:each="s : ${theme.config.global.socials}">
             <a
               th:href="${s.url}"
               th:text="${s.name}"
               th:classappend="${#strings.startsWith(s.url, 'mailto:') ? 'ub-hide' : ''}"
-              th:target="${#strings.startsWith(s.url, 'mailto:') ? '' : '_blank'}"
-              rel="noopener"
+              th:target="${#strings.startsWith(s.url, 'mailto:') ? null : '_blank'}"
+              th:rel="${#strings.startsWith(s.url, 'mailto:') ? null : 'me noopener'}"
             ></a>
           </th:block>
           <button class="icon-btn" id="themeToggle" aria-label="切换深浅主题" title="切换深浅主题">
@@ -82,53 +82,80 @@
     <!-- ==================== 导航 ==================== -->
     <nav class="site-nav" aria-label="页面导航">
       <div class="container nav-inner">
-        <!-- 站点导航：后台「主菜单」（首页与内页统一结构，支持子菜单） -->
+        <!-- 站点导航：后台「主菜单」。当前项按路径前缀在服务端判定（/post 同时命中归档与文章），
+             不依赖脚本纠正，无 JS 与首帧时高亮也是对的。 -->
         <th:block
           th:with="menu = ${menuFinder.getPrimary()},
-                   archivePrefix = ${#strings.isEmpty(theme.config.global.archive_prefix) ? '/archives' : theme.config.global.archive_prefix}"
+                   archivePrefix = ${#strings.isEmpty(theme.config.global.archive_prefix) ? '/archives' : theme.config.global.archive_prefix},
+                   reqPath = ${#strings.replace(#ctx.getExchange().getRequest().getPathWithinApplication(), '//', '/')}"
         >
           <th:block th:if="${menu != null}">
-            <div class="nav-item" th:each="item : ${menu.menuItems}">
+            <div
+              class="nav-item"
+              th:each="item : ${menu.menuItems}"
+              th:with="href = ${#strings.length(item.status.href) > 1 && #strings.endsWith(item.status.href, '/') ? #strings.substring(item.status.href, 0, #strings.length(item.status.href) - 1) : item.status.href},
+                       hasDrop = ${item.children != null && !#lists.isEmpty(item.children)},
+                       hit = ${#strings.startsWith(href, '/') && (#strings.equals(href, '/') ? #strings.equals(reqPath, '/') : #strings.startsWith(reqPath + '/', href + '/'))},
+                       childHit = ${hasDrop && !#lists.isEmpty(item.children.?[status.href != null && !#strings.equals(status.href, '/') && (#root.reqPath + '/').startsWith(((status.href.length() > 1 and status.href.endsWith('/')) ? status.href.substring(0, status.href.length() - 1) : status.href) + '/')])}"
+            >
               <a
                 class="nav-link"
-                th:classappend="${#strings.contains(item.status.href, active) ? 'is-active' : ''}"
+                th:classappend="${hit || childHit ? 'is-active' : ''}"
                 th:href="${item.status.href}"
-                th:attr="target=${item.spec.target != null && item.spec.target.value == '_blank'} ? '_blank' : null, rel=${item.spec.target != null && item.spec.target.value == '_blank'} ? 'noopener' : null, aria-haspopup=${item.children != null && !#lists.isEmpty(item.children)} ? 'true' : null, aria-expanded=${item.children != null && !#lists.isEmpty(item.children)} ? 'false' : null"
+                th:attr="target=${item.spec.target != null && item.spec.target.value == '_blank'} ? '_blank' : null, rel=${item.spec.target != null && item.spec.target.value == '_blank'} ? 'noopener' : null, aria-haspopup=${hasDrop} ? 'true' : null, aria-expanded=${hasDrop} ? 'false' : null"
+                th:aria-current="${hit ? 'page' : null}"
               >
-                <span class="n" th:if="${item.metadata.annotations != null && item.metadata.annotations['icon'] != null}" th:text="${item.metadata.annotations['icon']}"></span><span th:text="${item.displayName}"></span><span class="caret" th:if="${item.children != null && !#lists.isEmpty(item.children)}" aria-hidden="true">▾</span>
+                <span class="n" th:if="${item.metadata.annotations != null && item.metadata.annotations['icon'] != null}" th:text="${item.metadata.annotations['icon']}"></span><span th:text="${item.displayName}"></span><span class="caret" th:if="${hasDrop}" aria-hidden="true">▾</span>
               </a>
-              <div class="nav-drop" th:if="${item.children != null && !#lists.isEmpty(item.children)}">
-                <a
-                  class="nav-drop-link"
-                  th:each="child : ${item.children}"
-                  th:classappend="${#strings.contains(child.status.href, active) ? 'is-active' : ''}"
-                  th:href="${child.status.href}"
-                  th:attr="target=${child.spec.target != null && child.spec.target.value == '_blank'} ? '_blank' : null, rel=${child.spec.target != null && child.spec.target.value == '_blank'} ? 'noopener' : null"
-                >
-                  <span th:text="${child.displayName}"></span>
-                </a>
+              <div class="nav-drop" th:if="${hasDrop}">
+                <th:block th:each="child : ${item.children}">
+                  <a
+                    class="nav-drop-link"
+                    th:with="chref = ${#strings.length(child.status.href) > 1 && #strings.endsWith(child.status.href, '/') ? #strings.substring(child.status.href, 0, #strings.length(child.status.href) - 1) : child.status.href},
+                             chit = ${#strings.startsWith(chref, '/') && #strings.startsWith(reqPath + '/', chref + '/')}"
+                    th:classappend="${chit ? 'is-active' : ''}"
+                    th:href="${child.status.href}"
+                    th:aria-current="${chit ? 'page' : null}"
+                    th:attr="target=${child.spec.target != null && child.spec.target.value == '_blank'} ? '_blank' : null, rel=${child.spec.target != null && child.spec.target.value == '_blank'} ? 'noopener' : null"
+                  >
+                    <span th:text="${child.displayName}"></span>
+                  </a>
+                </th:block>
               </div>
             </div>
           </th:block>
+
+          <!-- 未配置主菜单时的兜底导航 -->
           <th:block th:if="${menu == null}">
-            <a class="nav-link" th:href="${site.url}" th:classappend="${active == 'home' ? 'is-active' : ''}"><span class="n">00</span>首页</a>
-            <a class="nav-link" th:href="@{/archives}" th:classappend="${active == 'archives' ? 'is-active' : ''}"><span class="n">01</span>归档</a>
-            <a class="nav-link" th:href="@{/categories}" th:classappend="${active == 'categories' ? 'is-active' : ''}"><span class="n">02</span>分类</a>
-            <a class="nav-link" th:href="@{/tags}" th:classappend="${active == 'tags' ? 'is-active' : ''}"><span class="n">03</span>标签</a>
+            <a class="nav-link" th:href="@{/}" th:classappend="${reqPath == '/' ? 'is-active' : ''}" th:aria-current="${reqPath == '/' ? 'page' : null}"><span class="n">00</span>首页</a>
+            <a class="nav-link" th:href="@{${archivePrefix}}" th:classappend="${#strings.startsWith(reqPath + '/', archivePrefix + '/') ? 'is-active' : ''}" th:aria-current="${#strings.startsWith(reqPath + '/', archivePrefix + '/') ? 'page' : null}"><span class="n">01</span>归档</a>
+            <a class="nav-link" th:href="@{/categories}" th:classappend="${#strings.startsWith(reqPath + '/', '/categories/') ? 'is-active' : ''}" th:aria-current="${#strings.startsWith(reqPath + '/', '/categories/') ? 'page' : null}"><span class="n">02</span>分类</a>
+            <a class="nav-link" th:href="@{/tags}" th:classappend="${#strings.startsWith(reqPath + '/', '/tags/') ? 'is-active' : ''}" th:aria-current="${#strings.startsWith(reqPath + '/', '/tags/') ? 'page' : null}"><span class="n">03</span>标签</a>
           </th:block>
+
+          <!-- 站内搜索：仅在启用「搜索组件」插件时出现，由脚本调用插件的 SearchWidget.open() -->
+          <button
+            class="nav-search"
+            id="navSearch"
+            type="button"
+            th:if="${pluginFinder.available('PluginSearchWidget')}"
+            aria-label="搜索"
+            title="搜索（快捷键 ⌘K / Ctrl+K）"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="M20 20l-3.6-3.6"></path>
+            </svg>
+            <span class="nav-search-text">搜索</span>
+          </button>
+
+          <!-- 首页：期刊滚动栏目指示（服务端直接渲染首个栏目名，避免占位符「—」造成的闪烁与突兀） -->
+          <span class="nav-current" id="navCurrent" th:if="${variant == 'home'}">01 / 封面故事</span>
         </th:block>
-        <!-- 首页：期刊滚动栏目指示（服务端直接渲染首个栏目名，避免占位符「—」造成的闪烁与突兀） -->
-        <span
-          class="nav-current"
-          id="navCurrent"
-          th:if="${variant == 'home'}"
-          th:text="${navLabel != null ? navLabel : '01 / 封面故事'}"
-          >01 / 封面故事</span
-        >
       </div>
     </nav>
 
-    <main id="top">
+    <main id="top" tabindex="-1">
       <th:block th:replace="${content}" />
     </main>
 
@@ -147,24 +174,40 @@
           </div>
           <div class="f-links">
             <th:block th:each="s : ${theme.config.global.socials}">
-              <a th:href="${s.url}" th:text="${#strings.toUpperCase(s.name)}"></a>
+              <a
+                th:href="${s.url}"
+                th:text="${#strings.toUpperCase(s.name)}"
+                th:target="${#strings.startsWith(s.url, 'mailto:') ? null : '_blank'}"
+                th:rel="${#strings.startsWith(s.url, 'mailto:') ? null : 'me noopener'}"
+              ></a>
             </th:block>
+            <a th:href="@{/tags}">标签</a>
             <a th:href="@{/rss.xml}">RSS</a>
           </div>
         </div>
         <div class="f-bottom">
           <span>
-            © <span th:text="${#temporals.format(#temporals.createNow(), 'yyyy')}">2026</span>
+            ©
+            <th:block
+              th:with="since = ${theme.config.footer.since instanceof T(java.lang.Number) ? theme.config.footer.since.intValue() : 0},
+                       year = ${#temporals.year(#temporals.createNow())}"
+            >
+              <th:block th:if="${since > 0 && since < year}"><span th:text="${since}">2016</span>–</th:block>
+              <span th:text="${year}">2026</span>
+            </th:block>
             <span th:text="${#strings.toUpperCase(#strings.replace(theme.config.global.wordmark != null ? theme.config.global.wordmark : site.title, '.', ''))}">BOOMMANPRO</span>
             · <span th:text="${theme.config.footer.bottom_left}"></span>
           </span>
           <span>
-            <span th:text="${theme.config.footer.bottom_right}"></span>
-            <th:block th:if="${!#strings.isEmpty(theme.config.global.icp)}">
+            <th:block th:if="${!#strings.isEmpty(theme.config.footer.bottom_right)}">
+              <span th:text="${theme.config.footer.bottom_right}"></span>
               ·
-              <a th:href="'https://beian.miit.gov.cn/'" target="_blank" rel="noopener" th:text="${theme.config.global.icp}"></a>
             </th:block>
-            · <a href="#top">返回顶部 ↑</a>
+            <th:block th:if="${!#strings.isEmpty(theme.config.global.icp)}">
+              <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener" th:text="${theme.config.global.icp}"></a>
+              ·
+            </th:block>
+            <a href="#top">返回顶部 ↑</a>
           </span>
         </div>
       </div>

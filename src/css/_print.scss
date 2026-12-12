@@ -5,14 +5,31 @@
   .utility-bar,
   .manifesto,
   .back-to-top,
+  .skip-link,
   .post-toc,
   .post-comment,
   .post-nav,
   .related-posts {
+    display: none !important;
+  }
+
+  // 入场动效依赖脚本；打印时一律可见
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .t-line,
+  .t-out {
+    opacity: 1;
+  }
+
+  // 页面底色与纹理不进纸面
+  body::after {
     display: none;
   }
 
-  body::after {
-    display: none;
+  .site-footer {
+    margin-top: 24px;
   }
 }

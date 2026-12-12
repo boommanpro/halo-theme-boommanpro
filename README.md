@@ -7,11 +7,15 @@
 ## 特性
 
 - **纸墨美学**：衬线标题 + 无衬线正文 + 等宽代码的三元字体体系，双细线分隔、纸面底色、朱砂强调色
-- **亮 / 暗色模式**：三层变量体系（基础色板 → 语义映射 → 组件消费），一键切换无闪烁
-- **全站响应式**：移动端导航自适应、Hero 统计 2×2 网格、文章 TOC 折叠面板、宽表格横向滚动
-- **阅读体验**：代码高亮（highlight.js 按需加载）、阅读进度条、目录滚动高亮、相关文章推荐
-- **Skill 技能中心**：配套 [halo-plugin-skill-showcase](https://github.com/boommanpro/halo-plugin-skill-showcase) 插件，以自定义页面模板呈现纸墨风技能库（卡片网格 / 分类筛选 / 搜索 / 多文件浏览）
-- **零图片依赖**：纯 CSS/SVG 视觉，加载快，无第三方追踪
+- **字体自托管**：标题用的思源宋体（Noto Serif SC）随主题打包，按 `unicode-range` 切片、用到哪些字才下载对应的片；正文走系统字体。大陆访客不再因为连不上 Google Fonts 而看不到设计稿的标题效果
+- **亮 / 暗色模式**：三层变量体系（基础色板 → 语义映射 → 组件消费），一键切换无闪烁，未手动选择时跟随系统
+- **插件配色对接**：通过 `data-color-scheme` 与 CSS 变量，让「搜索组件」「评论组件」「代码高亮」等官方插件跟随主题的深浅色与纸墨色板
+- **全站响应式**：移动端导航可横向滚动、搜索入口固定在导航条右端、Hero 统计一行三格、文章目录折叠为面板
+- **阅读体验**：代码高亮按需加载（启用了代码高亮插件时自动让位）、阅读进度条、目录滚动高亮、标签与上下篇、相关文章推荐
+- **可访问性**：「跳到正文」、导航当前项（`aria-current`）在服务端判定、下拉菜单支持键盘操作、错误页不收录
+- **SEO**：标题、描述、canonical、Open Graph 与结构化数据（文章 BlogPosting / 站点 WebSite / 作者 Person）由模板统一生成
+- **Skill 技能中心**：配套 [halo-plugin-skill-showcase](https://github.com/boommanpro/halo-plugin-skill-showcase) 插件，以自定义页面模板呈现纸墨风技能库（卡片网格 / 分类筛选 / 搜索 / 多文件浏览），首页封面故事右侧的示意卡片取插件实时数据
+- **零第三方依赖**：纯 CSS/SVG 视觉，不加载任何第三方脚本与字体服务
 
 ## 截图
 
@@ -26,7 +30,10 @@
 ## 环境要求
 
 - Halo `>= 2.20.0`
-- （可选，启用 Skill 页面）[halo-plugin-skill-showcase](https://github.com/boommanpro/halo-plugin-skill-showcase) `>= 0.1.2`
+- 可选插件（不装也不影响其它页面）：
+  - [搜索组件](https://www.halo.run/store/apps/app-DlacW)：启用后导航栏出现搜索入口，支持 `⌘K / Ctrl+K`
+  - 评论组件（PluginCommentWidget）：启用后文章与页面底部出现评论区
+  - [halo-plugin-skill-showcase](https://github.com/boommanpro/halo-plugin-skill-showcase) `>= 0.1.2`：Skill 技能中心
 
 ## 安装
 
@@ -52,31 +59,37 @@ https://github.com/boommanpro/halo-theme-boommanpro.git
 2. 在插件管理界面添加技能分类与技能条目（支持 Markdown / ZIP 项目 / 外链三种类型）
 3. Console → **页面** → **新建页面**，模板选择 **「Skill 技能中心」**，slug 建议设为 `skills`，发布
 4. 访问 `https://你的域名/skills` 即可看到纸墨风技能中心
+5. 在主题设置的「首页 · 封面故事」里把 **Skill 页面路径** 填成上一步的地址（如 `/skills`），首页示意卡片的链接才会指向正确
 
-> 未安装插件时，该模板页会显示空数据提示，不影响其他页面。
+> 未安装插件时，该模板页会显示空数据提示，首页保留设置里填写的静态示意卡片。
 
 ## 页面模板一览
 
 | 模板 | 路径 | 说明 |
 |---|---|---|
-| 首页 | `templates/index.html` | Hero + 最新文章 + 终端风格区块 |
-| 文章 | `templates/post.html` | 正文 / TOC / 版权 / 上下篇 / 相关阅读 |
+| 首页 | `templates/index.html` | Hero + 封面故事 + 最新文章 + 宣言 + 精选项目 + 关于 |
+| 文章 | `templates/post.html` | 正文 / 目录 / 标签 / 版权 / 上下篇 / 相关阅读 |
+| 归档 | `templates/archives.html` | 年份速查 + 按年月分组 |
 | 分类列表 / 分类 | `categories.html` / `category.html` | |
-| 标签列表 / 标签 | `tags.html` / `tag.html` | |
-| 归档 | `archives.html` | 按年月分组 |
+| 标签列表 / 标签 | `tags.html` / `tag.html` | 标签胶囊带文章数 |
 | 独立页面 | `page.html` | |
-| 友链 | `links.html` | |
+| 友链 | `links.html` | 需启用友情链接插件 |
 | Skill 技能中心 | `skill.html` | 自定义页面模板，需配合插件 |
-| 404 / 错误页 | `error/error.html` | |
+| Journey 交互式旅程 | `journey.html` | 自定义页面模板，需配合 JourneyHome 插件 |
+| 404 / 错误页 | `error/error.html` | 按状态码给出中文说明，不收录 |
 
 ## 主题配置
 
 启用主题后，Console → 外观 → 主题 → Boommanpro → **设置**，可配置：
 
-- 基础信息（副标题、社交链接、备案号等）
-- 首页展示（统计数字、Hero 文案）
-- 文章页（版权声明、相关阅读数量）
-- 侧栏与页脚内容
+- **全局**：报头刊名与副标题、站点描述、分享封面图、社交链接、评论开关、备案号、归档页路径
+- **首页 · 开篇**：大标题、副标题、按钮、统计数字（可勾选「实时统计文章总数」）、终端演示内容
+- **首页 · 封面故事**：界面示意开关、图注、Skill 页面路径、降级示意卡片
+- **首页 · 宣言 / 精选项目 / 关于**
+- **文章**：目录开关、相关文章数量、版权声明
+- **页脚**：标语、起始年份、底部左右文字
+
+> **关于首页的 description**：Halo 会在首页追加「设置 → SEO」里的站点描述，而主题也会输出一条。两者都填会出现两条 description，请把后台 SEO 设置里的站点描述留空，统一在主题的「站点描述」里维护。
 
 ## 开发
 
@@ -92,18 +105,34 @@ pnpm run dev
 
 # 打包 Release zip
 pnpm run zip
+
+# 校验自托管字体文件是否齐全
+pnpm run fonts:check
+
+# 重新拉取字体切片并生成 fonts.css（需要能访问 Google Fonts）
+pnpm run fonts
 ```
 
 构建产物 `templates/assets/dist/` 由 Vite 生成，源码位于 `src/`：
 
 ```
 src/
-├── css/          # SCSS 模块（变量 / 布局 / 首页 / 文章 / 打印）
-├── js/           # 行为脚本（主题切换 / TOC / 高亮 / 计数 / 进度）
-└── main.js       # 入口
+├── css/
+│   ├── _variables.scss   # 色板、字体栈、正文列宽等设计变量
+│   ├── _base.scss        # 重置、正文、按钮、入场动效、无障碍工具类
+│   ├── _layout.scss      # 顶部信息条、报头、导航、页脚
+│   ├── _home.scss        # 首页各区块
+│   ├── _post.scss        # 文章与独立页面
+│   ├── _pages.scss       # 归档、分类、标签、友链、错误页
+│   ├── _widgets.scss     # 搜索 / 评论组件的配色对接
+│   └── _print.scss
+├── js/                   # 主题切换、进度条、导航、目录、高亮、搜索等行为脚本
+└── main.js               # 入口
 ```
 
-本地调试可将构建产物同步到 Halo 工作目录 `themes/halo-theme-boommanpro/` 热更新。
+`templates/assets/fonts/` 下的 `fonts.css` 由 `scripts/sync-fonts.py` 生成，请勿手改。两套字体均为 SIL OFL 1.1 许可，许可原文见同目录的 `LICENSE-*.txt`。
+
+本地调试可将构建产物同步到 Halo 工作目录 `themes/halo-theme-boommanpro/`。模板默认有缓存，改模板文件后需要重载主题，或以 `--spring.thymeleaf.cache=false` 启动 Halo。
 
 ## 发布流程
 
@@ -113,10 +142,10 @@ src/
 - **Release**：推送 `v*` 标签时自动构建 zip 并创建 Release
 
 ```bash
-# 例：发布 1.0.0
+# 例：发布 1.4.0
 # 1. 更新 theme.yaml 与 package.json 中的 version
 # 2. 提交并打标签
-git tag v1.0.0 && git push origin v1.0.0
+git tag v1.4.0 && git push origin v1.4.0
 # 3. Actions 自动构建并发布 Release
 ```
 

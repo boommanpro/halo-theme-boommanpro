@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <html
   th:replace="~{modules/layout :: html (title = '分类',
-    description = ${site.subtitle},
-    active = 'categories',
+    description = '',
     variant = 'inner',
     type = 'website',
     content = ~{::content})}"
@@ -15,7 +14,7 @@
         <p class="page-desc" th:text="'共 ' + ${#lists.size(categories)} + ' 个分类'"></p>
       </div>
 
-      <div class="term-grid">
+      <div class="term-grid" th:if="${!#lists.isEmpty(categories)}">
         <a class="term-row" th:each="category : ${categories}" th:href="${category.status.permalink}">
           <span>
             <span class="term-name" th:text="${category.spec.displayName}"></span>
@@ -24,6 +23,7 @@
           <span class="term-count" th:text="${category.status.visiblePostCount == null ? 0 : category.status.visiblePostCount} + ' 篇'"></span>
         </a>
       </div>
+      <p class="empty-note" th:if="${#lists.isEmpty(categories)}">还没有分类。</p>
     </div>
   </th:block>
 </html>

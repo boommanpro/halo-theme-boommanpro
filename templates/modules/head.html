@@ -6,99 +6,140 @@
     <th:block
       th:with="
         siteTitle = ${#strings.isEmpty(site.title) ? '博客' : site.title},
+        siteUrl = ${#strings.endsWith(site.url, '/') ? #strings.substring(site.url, 0, #strings.length(site.url) - 1) : site.url},
         pageType = ${type == null || #strings.isEmpty(type) ? 'website' : type},
         isArticle = ${pageType == 'article'},
+        isError = ${error != null},
+        reqPath = ${#strings.replace(#ctx.getExchange().getRequest().getPathWithinApplication(), '//', '/')},
+        pagePath = ${#strings.isEmpty(reqPath) || reqPath == '/' ? '/' : (#strings.length(reqPath) > 1 && #strings.endsWith(reqPath, '/') ? #strings.substring(reqPath, 0, #strings.length(reqPath) - 1) : reqPath)},
+        canonicalUrl = ${siteUrl + pagePath},
+
+        tagline = ${theme.config.global.masthead_tagline},
+        cleanTagline = ${#strings.isEmpty(tagline) ? '' : #strings.trim(tagline.replaceAll('[.．。…\\s]+$', ''))},
         pageTitle = ${#strings.isEmpty(title) ? siteTitle : title},
-        fullTitle = ${#strings.equals(pageTitle, siteTitle) ? siteTitle : pageTitle + ' · ' + siteTitle},
-        pagePath = ${#ctx.getExchange().getRequest().getPathWithinApplication()},
-        baseUrl = ${#strings.endsWith(site.url, '/') ? #strings.substring(site.url, 0, #strings.length(site.url) - 1) : site.url},
-        canonicalPath = ${pagePath == null || #strings.isEmpty(pagePath) || pagePath == '/' ? '/' : pagePath},
-        canonicalUrl = ${baseUrl + canonicalPath}"
+        homeTitle = ${#strings.isEmpty(cleanTagline) ? siteTitle : siteTitle + ' · ' + cleanTagline},
+        fullTitle = ${#strings.equals(pageTitle, siteTitle) ? homeTitle : pageTitle + ' · ' + siteTitle},
+
+        siteDesc = ${!#strings.isEmpty(theme.config.global.site_description) ? theme.config.global.site_description : (#strings.isEmpty(site.subtitle) ? tagline : site.subtitle)},
+        finalDesc = ${!#strings.isEmpty(description) ? #strings.trim(description.replaceAll('\\s+', ' ')) : (#strings.isEmpty(siteDesc) ? '' : #strings.trim(siteDesc.replaceAll('\\s+', ' ')))},
+        defaultImage = ${!#strings.isEmpty(theme.config.global.og_image) ? theme.config.global.og_image : site.logo}
+      "
     >
       <title th:text="${fullTitle}">博客</title>
 
-      <!-- 描述兜底：作者摘要 > 文章正文提炼（去代码/标签/多余空白）> 站点副标题 -->
-      <th:block
-        th:with="
-          bodyText = ${isArticle and post != null and post.content != null ? (!#strings.isEmpty(post.content.raw) ? post.content.raw : post.content.content) : ''},
-          noCodeText = ${#strings.isEmpty(bodyText) ? '' : bodyText.replaceAll('(?s)\x3C(pre|code|script|style)[^>]*>.*?\x3C/\1>|```.*?```|!\[[^\]]*\]\([^)]*\)', ' ')},
-          noLinkText = ${#strings.isEmpty(noCodeText) ? '' : noCodeText.replaceAll('\[([^\]]*)\]\([^)]*\)', '$1')},
-          noTagText = ${#strings.isEmpty(noLinkText) ? '' : noLinkText.replaceAll('(?m)\x3C[^>]+>|^[#>*\-+]+\s*|[`*_~]{1,3}', ' ')},
-          flatText = ${#strings.isEmpty(noTagText) ? '' : #strings.trim(noTagText.replaceAll('\s+', ' '))},
-          autoDesc = ${#strings.isEmpty(flatText) ? '' : #strings.abbreviate(flatText, 140)},
-          finalDesc = ${!#strings.isEmpty(description) ? #strings.trim(description.replaceAll('\s+', ' ')) : (isArticle ? autoDesc : (#strings.isEmpty(site.subtitle) ? siteTitle : site.subtitle))}"
-      >
+      <!-- 错误页不收录，也不需要规范化链接与分享信息 -->
+      <th:block th:if="${isError}">
+        <meta name="robots" content="noindex" />
+      </th:block>
+
+      <th:block th:unless="${isError}">
+        <!-- 文章与独立页面的 description 由 Halo 按摘要生成（它会替换掉主题输出的那一条），
+             这里只负责首页与列表页；og:description 则全站生效。 -->
         <meta name="description" th:if="${!#strings.isEmpty(finalDesc)}" th:content="${finalDesc}" />
         <meta property="og:title" th:content="${fullTitle}" />
         <meta property="og:description" th:if="${!#strings.isEmpty(finalDesc)}" th:content="${finalDesc}" />
         <meta property="og:type" th:content="${pageType}" />
         <meta property="og:url" th:content="${canonicalUrl}" />
+        <meta property="og:site_name" th:content="${siteTitle}" />
+        <meta property="og:locale" content="zh_CN" />
         <link rel="canonical" th:href="${canonicalUrl}" />
 
-        <th:block th:if="${isArticle}">
-          <meta property="article:published_time" th:if="${post.spec.publishTime != null}"
-                th:content="${#dates.format(post.spec.publishTime, 'yyyy-MM-dd''T''HH:mm:ssXXX')}" />
-          <meta property="article:modified_time" th:if="${post.status.lastModifyTime != null}"
-                th:content="${#dates.format(post.status.lastModifyTime, 'yyyy-MM-dd''T''HH:mm:ssXXX')}" />
-          <th:block
-            th:with="
-              coverRaw = ${post.spec.cover},
-              coverUrl = ${#strings.isEmpty(coverRaw) ? (site.logo != null ? site.logo : '') : (#strings.startsWith(coverRaw, 'http') ? coverRaw : baseUrl + (#strings.startsWith(coverRaw, '/') ? coverRaw : '/' + coverRaw))}"
-          >
-            <!-- 结构化数据：字符串通过 th:inline="javascript" 序列化，自动转义引号/尖括号 -->
-            <script type="application/ld+json" th:inline="javascript">
-              {
-                "@context": "https://schema.org",
-                "@type": "BlogPosting",
-                "headline": [[${post.spec.title}]],
-                "description": [[${finalDesc}]],
-                "datePublished": [[${post.spec.publishTime != null ? #dates.format(post.spec.publishTime, 'yyyy-MM-dd''T''HH:mm:ssXXX') : ''}]],
-                "dateModified": [[${post.status.lastModifyTime != null ? #dates.format(post.status.lastModifyTime, 'yyyy-MM-dd''T''HH:mm:ssXXX') : ''}]],
-                "author": {
-                  "@type": "Person",
-                  "name": [[${post.owner != null ? post.owner.displayName : siteTitle}]]
-                },
-                "image": [[${coverUrl}]],
-                "mainEntityOfPage": {
-                  "@type": "WebPage",
-                  "@id": [[${canonicalUrl}]]
-                },
-                "publisher": {
-                  "@type": "Organization",
-                  "name": [[${siteTitle}]]
-                }
-              }
-            </script>
+        <!-- 分享封面：文章封面 > 主题设置的全局封面 > 站点 Logo -->
+        <th:block
+          th:with="
+            cover = ${isArticle and post != null and !#strings.isEmpty(post.spec.cover) ? post.spec.cover : defaultImage},
+            coverUrl = ${#strings.isEmpty(cover) ? '' : (#strings.startsWith(cover, 'http') ? cover : siteUrl + (#strings.startsWith(cover, '/') ? '' : '/') + cover)},
+            logoUrl = ${#strings.isEmpty(site.logo) ? '' : (#strings.startsWith(site.logo, 'http') ? site.logo : siteUrl + (#strings.startsWith(site.logo, '/') ? '' : '/') + site.logo)}
+          "
+        >
+          <meta name="twitter:card" th:if="${#strings.isEmpty(coverUrl)}" content="summary" />
+          <th:block th:if="${!#strings.isEmpty(coverUrl)}">
+            <meta property="og:image" th:content="${coverUrl}" />
+            <meta name="twitter:card" content="summary_large_image" />
+            <meta name="twitter:image" th:content="${coverUrl}" />
           </th:block>
+
+          <!-- 结构化数据：字符串通过 th:inline="javascript" 序列化，自动转义引号/尖括号 -->
+          <script type="application/ld+json" th:if="${isArticle}" th:inline="javascript">
+            {
+              "@context": "https://schema.org",
+              "@type": "BlogPosting",
+              "headline": [[${post.spec.title}]],
+              "description": [[${finalDesc}]],
+              "keywords": [[${post.tags == null ? T(java.util.Collections).emptyList : post.tags.![spec.displayName]}]],
+              "datePublished": [[${post.spec.publishTime != null ? #dates.format(post.spec.publishTime, 'yyyy-MM-dd''T''HH:mm:ssXXX') : ''}]],
+              "dateModified": [[${post.status.lastModifyTime != null ? #dates.format(post.status.lastModifyTime, 'yyyy-MM-dd''T''HH:mm:ssXXX') : ''}]],
+              "author": {
+                "@type": "Person",
+                "name": [[${post.owner != null ? post.owner.displayName : siteTitle}]]
+              },
+              "image": [[${coverUrl}]],
+              "mainEntityOfPage": {
+                "@type": "WebPage",
+                "@id": [[${canonicalUrl}]]
+              },
+              "publisher": {
+                "@type": "Organization",
+                "name": [[${siteTitle}]]<th:block th:if="${!#strings.isEmpty(logoUrl)}">,
+                "logo": {
+                  "@type": "ImageObject",
+                  "url": [[${logoUrl}]]
+                }</th:block>
+              }
+            }
+          </script>
+          <script type="application/ld+json" th:unless="${isArticle}" th:inline="javascript">
+            {
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              "name": [[${siteTitle}]],
+              "url": [[${siteUrl + '/'}]],
+              "description": [[${finalDesc}]],
+              "inLanguage": "zh-CN"
+            }
+          </script>
         </th:block>
+        <!-- 首页补充作者信息（sameAs 关联社交账号） -->
+        <script
+          type="application/ld+json"
+          th:if="${pagePath == '/' && theme.config.about != null && !#strings.isEmpty(theme.config.about.name) && theme.config.global.socials != null}"
+          th:inline="javascript"
+        >
+          {
+            "@context": "https://schema.org",
+            "@type": "Person",
+            "name": [[${theme.config.about.name}]],
+            "url": [[${siteUrl + '/'}]],
+            "sameAs": [[${theme.config.global.socials.?[url != null && !#strings.startsWith(url, 'mailto:')].![url]}]]
+          }
+        </script>
       </th:block>
     </th:block>
-    <link th:if="${!#strings.isEmpty(site.logo)}" rel="icon" th:href="${site.logo}" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- 字体异步加载，避免国内网络环境下阻塞首屏渲染 -->
+
+    <!-- 自托管字体：标题用思源宋体按 unicode-range 切片，正文走系统字体，不再依赖 Google Fonts -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&amp;family=Noto+Sans+SC:wght@300;400;500;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap"
       rel="stylesheet"
-      media="print"
-      onload="this.media='all'"
+      th:href="@{/assets/fonts/fonts.css?v={version}(version=${theme.spec.version})}"
     />
-    <noscript>
-      <link
-        href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&amp;family=Noto+Sans+SC:wght@300;400;500;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap"
-        rel="stylesheet"
-      />
-    </noscript>
-    <!-- 主题初始化（防闪烁） -->
-    <script th:inline="javascript">
+
+    <!-- 主题初始化（防闪烁）：深浅色、插件识别用的 data-color-scheme、以及启用入场动效的 .js -->
+    <script>
       (function () {
+        var root = document.documentElement;
+        var t;
         try {
-          var t = localStorage.getItem('bp-theme');
-          if (!t) {
-            t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-          }
-          document.documentElement.dataset.theme = t;
+          t = localStorage.getItem('bp-theme');
         } catch (e) {}
+        if (t !== 'dark' && t !== 'light') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        root.dataset.theme = t;
+        root.setAttribute('data-color-scheme', t);
+        root.classList.add('js');
+        // 入场动效依赖 main.js；它没能执行时到点取消隐藏，保证内容可见
+        setTimeout(function () {
+          if (!root.dataset.jsReady) root.classList.remove('js');
+        }, 2500);
       })();
     </script>
     <link

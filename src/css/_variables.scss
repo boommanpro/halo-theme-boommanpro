@@ -4,23 +4,33 @@
 // ============================================================
 
 :root {
-  --font-serif: "Noto Serif SC", "Songti SC", "SimSun", serif;
-  --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", "Courier New", monospace;
+  // 标题：思源宋体由主题自托管（按 unicode-range 切片，用到哪些字才下载对应的片），
+  // 其后依次回退到各系统自带的宋体
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", serif;
+  // 正文：系统无衬线字体，不下载任何字体文件
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Helvetica Neue", Helvetica, Arial, sans-serif;
+  // 等宽：只用于日期、编号、代码、网址
+  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", "Menlo", "Consolas", "Courier New", monospace;
 
   --bg: #F6F3EC;
   --card: #FCFAF4;
   --row-hover: #EFEBE0;
   --ink: #1C1917;
   --ink-2: #57534C;
-  --ink-3: #8B857A;
+  // 说明性文字的浅灰：对纸色背景约 5:1，再浅就影响可读性
+  --ink-3: #6E685E;
   --line: rgba(28, 25, 23, 0.14);
   --line-strong: rgba(28, 25, 23, 0.82);
   --accent: #C14A18;
   --accent-ink: #A63F12;
   --accent-soft: rgba(193, 74, 24, 0.08);
+  --accent-ring: rgba(193, 74, 24, 0.2);
   --term-bg: #17130F;
   --term-ink: #E9E3D6;
+
+  // 正文列宽上限：中文一行 50 字上下，再宽容易串行；只在很大屏上生效
+  --post-measure: 880px;
 
   color-scheme: light;
 }
@@ -31,12 +41,13 @@
   --row-hover: #201C18;
   --ink: #EAE4D8;
   --ink-2: #A9A298;
-  --ink-3: #6F695F;
+  --ink-3: #8F887C;
   --line: rgba(234, 228, 216, 0.14);
   --line-strong: rgba(234, 228, 216, 0.78);
   --accent: #E08A4F;
   --accent-ink: #E59A66;
   --accent-soft: rgba(224, 138, 79, 0.1);
+  --accent-ring: rgba(224, 138, 79, 0.26);
   --term-bg: #17130F;
   --term-ink: #E9E3D6;
 
