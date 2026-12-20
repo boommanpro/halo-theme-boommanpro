@@ -1,6 +1,6 @@
 {
   "name": "halo-theme-boommanpro",
-  "version": "1.5.2",
+  "version": "1.6.0",
   "description": "纸与墨（Paper & Ink）风格的 Halo 个人技术期刊主题",
   "scripts": {
     "build": "vite build",

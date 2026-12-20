@@ -382,6 +382,31 @@ spec:
               label: 内容（支持 HTML）
               required: true
 
+    - group: life
+      label: 生活刊
+      formSchema:
+        - $formkit: text
+          name: category_slugs
+          label: 生活分类别名
+          value: "thoughts"
+          help: 归入生活刊的分类别名，多个用英文逗号分隔（别名可在「文章 → 分类」里查看）。这些分类下的文章不进首页、归档、分类和标签的列表与统计，只在生活刊页面里按「配图 + 日期」展示；留空则不区分技术 / 生活
+        - $formkit: textarea
+          name: intro
+          label: 生活刊引言
+          value: "技术之外的日子——生活小结、年终总结，和一些不成体系的随想。"
+          rows: 2
+          help: 生活刊页面标题下面的一段说明；留空则显示「生活」页面自己的摘要
+        - $formkit: radio
+          name: body_image
+          label: 没有封面时用正文第一张图作配图
+          value: true
+          options:
+            - label: 开启
+              value: true
+            - label: 关闭
+              value: false
+          help: 卡片的配图依次取文章封面、正文里的第一张图；都取不到时显示「日期卡」。关闭后只认封面
+
     - group: post
       label: 文章
       formSchema:

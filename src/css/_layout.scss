@@ -441,13 +441,15 @@
     }
   }
 
-  // 搜索入口只留图标，并粘在可横向滚动的导航条右端（左侧渐隐，盖住滚到下面的链接）
+  // 搜索入口只留图标，并粘在可横向滚动的导航条右端（左侧渐隐，盖住滚到下面的链接）。
+  // 按钮本身也要有实底：菜单项多到放不下时，滚到按钮下面的链接文字会从透明的按钮里透出来
   .nav-search {
     position: sticky;
     right: 10px;
     height: 40px;
     padding: 0 11px;
     color: var(--ink);
+    background: var(--bg);
 
     &::before {
       content: "";

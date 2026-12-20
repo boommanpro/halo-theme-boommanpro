@@ -4,26 +4,44 @@
     description = '',
     variant = 'inner',
     type = 'website',
-    content = ~{::content})}"
+    content = ~{::scoped})}"
   xmlns:th="https://www.thymeleaf.org"
 >
-  <th:block th:fragment="content">
+  <!-- 页面内容包进生活刊的公共作用域（见 modules/life.html 的 scope） -->
+  <th:block th:fragment="scoped" th:replace="~{modules/life :: scope(~{::content})}" />
+  <!-- 这里只列技术刊的分类：生活分类本身不出现，篇数也不含生活刊的文章。
+       Halo 给的分类篇数包含该分类下的全部文章，这里减去其中属于生活刊的那几篇；减完为 0 的分类不列。 -->
+  <th:block
+    th:fragment="content"
+    th:with="
+      techCats = ${',' + #strings.arrayJoin(techPosts.![#strings.arrayJoin(#this.categories.![#this.metadata.name], ',')], ',') + ','},
+      shown = ${(categories ?: {}).?[!#root.lifeNames.contains(metadata.name) && #strings.contains(#root.techCats, ',' + metadata.name + ',')]}
+    "
+  >
     <div class="container">
       <div class="page-hero">
         <h1 class="page-title">分类</h1>
-        <p class="page-desc" th:text="'共 ' + ${#lists.size(categories)} + ' 个分类'"></p>
+        <p class="page-desc" th:text="'共 ' + ${#lists.size(shown)} + ' 个分类'"></p>
       </div>
 
-      <div class="term-grid" th:if="${!#lists.isEmpty(categories)}">
-        <a class="term-row" th:each="category : ${categories}" th:href="${category.status.permalink}">
+      <div class="term-grid" th:if="${!#lists.isEmpty(shown)}">
+        <a
+          class="term-row"
+          th:each="category : ${shown}"
+          th:with="lifeCount = ${#lists.size(lifePosts.?[#this.categories.![#this.metadata.name].contains(#root.category.metadata.name)])}"
+          th:href="${category.status.permalink}"
+        >
           <span>
             <span class="term-name" th:text="${category.spec.displayName}"></span>
             <span class="term-desc" th:if="${!#strings.isEmpty(category.spec.description)}" th:text="${category.spec.description}"></span>
           </span>
-          <span class="term-count" th:text="${category.status.visiblePostCount == null ? 0 : category.status.visiblePostCount} + ' 篇'"></span>
+          <span
+            class="term-count"
+            th:text="${((category.status.visiblePostCount == null ? 0 : category.status.visiblePostCount) - lifeCount) + ' 篇'}"
+          ></span>
         </a>
       </div>
-      <p class="empty-note" th:if="${#lists.isEmpty(categories)}">还没有分类。</p>
+      <p class="empty-note" th:if="${#lists.isEmpty(shown)}">还没有分类。</p>
     </div>
   </th:block>
 </html>

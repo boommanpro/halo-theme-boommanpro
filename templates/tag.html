@@ -4,18 +4,26 @@
     description = '',
     variant = 'inner',
     type = 'website',
-    content = ~{::content})}"
+    content = ~{::scoped})}"
   xmlns:th="https://www.thymeleaf.org"
 >
-  <th:block th:fragment="content" th:with="posts = ${postFinder.listByTag(1, 0, tag.metadata.name)}">
+  <!-- 页面内容包进生活刊的公共作用域（见 modules/life.html 的 scope） -->
+  <th:block th:fragment="scoped" th:replace="~{modules/life :: scope(~{::content})}" />
+  <th:block
+    th:fragment="content"
+    th:with="
+      items = ${(postFinder.listByTag(1, 0, tag.metadata.name).items ?: {}).?[__${isTech}__]},
+      lifeCount = ${#lists.size(lifePosts.?[#this.tags.![#this.metadata.name].contains(#root.tag.metadata.name)])}
+    "
+  >
     <div class="container">
       <div class="page-hero">
         <h1 class="page-title" th:text="'#' + ${tag.spec.displayName}"></h1>
-        <p class="page-desc" th:text="'共 ' + ${posts.total} + ' 篇文章'"></p>
+        <p class="page-desc" th:text="'共 ' + ${#lists.size(items)} + ' 篇文章'"></p>
       </div>
 
-      <div class="article-list" th:if="${posts.items != null and !#lists.isEmpty(posts.items)}">
-        <a class="article-row" th:each="post, iter : ${posts.items}" th:href="${post.status.permalink}">
+      <div class="article-list" th:if="${!#lists.isEmpty(items)}">
+        <a class="article-row" th:each="post, iter : ${items}" th:href="${post.status.permalink}">
           <span class="row-no" th:text="${#numbers.formatInteger(iter.count, 2)}"></span>
           <span class="row-main">
             <span class="row-title" th:text="${post.spec.title}"></span>
@@ -29,7 +37,18 @@
           <span class="row-arrow" aria-hidden="true">→</span>
         </a>
       </div>
-      <p class="empty-note" th:if="${posts.items == null or #lists.isEmpty(posts.items)}">这个标签下还没有文章。</p>
+
+      <!-- 标签页不再列生活刊的文章；这个标签下的文章都在生活刊时，指一下去哪儿看 -->
+      <p class="empty-note" th:if="${#lists.isEmpty(items) and lifeCount == 0}">这个标签下还没有文章。</p>
+      <th:block th:if="${#lists.isEmpty(items) and lifeCount > 0}">
+        <th:block th:with="lifeUrl = ${#strings.arrayJoin(singlePageFinder.list(1, 0).items.?[spec.template == 'life'].![status.permalink], '')}">
+          <p class="empty-note" th:unless="${#strings.isEmpty(lifeUrl)}">
+            这个标签下的 <span th:text="${lifeCount}"></span> 篇文章都在生活刊里。
+            <a th:href="${lifeUrl}">去生活刊 →</a>
+          </p>
+          <p class="empty-note" th:if="${#strings.isEmpty(lifeUrl)}">这个标签下只有生活刊的文章。</p>
+        </th:block>
+      </th:block>
     </div>
   </th:block>
 </html>

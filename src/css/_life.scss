@@ -1,0 +1,183 @@
+// 生活刊：按「配图 + 日期」展示的卡片网格
+// 挂在独立页面（life 模板）和生活分类的分类页上，卡片本身由 modules/life.html 渲染
+
+.life-lede {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 1.8;
+  color: var(--ink-2);
+  max-width: 640px;
+  margin: -18px 0 clamp(36px, 5vw, 56px);
+}
+
+.life-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 44px 28px;
+}
+
+// 大屏适配：卡片随容器加宽增加列数
+@media (min-width: 1600px) {
+  .life-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1024px) {
+  .life-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.life-card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+// 图框固定 4:3：封面、正文首图统一裁切，没有图时是同样大小的「日期卡」，网格不会参差
+.life-media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.life-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.life-card:hover .life-media img {
+  transform: scale(1.035);
+}
+
+// 没有配图时的兜底：大号衬线日 + 等宽年月 + 一枚朱砂小印
+.life-media.is-blank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    border: 1px solid var(--line);
+    pointer-events: none;
+  }
+}
+
+.life-day {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: clamp(64px, 5.6vw, 96px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  transition: color 0.25s;
+}
+
+.life-card:hover .life-day {
+  color: var(--accent-ink);
+}
+
+.life-ym {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  color: var(--ink-3);
+}
+
+.life-seal {
+  position: absolute;
+  top: 22px;
+  left: 22px;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  letter-spacing: 0.32em;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  padding: 3px 4px 3px 10px;
+}
+
+.life-date {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: var(--accent-ink);
+  font-variant-numeric: tabular-nums;
+
+  .arr {
+    color: var(--ink-3);
+    letter-spacing: 0;
+    opacity: 0;
+    transform: translateX(-5px);
+    transition: opacity 0.25s, transform 0.25s;
+  }
+}
+
+.life-card:hover .life-date .arr {
+  opacity: 1;
+  transform: none;
+}
+
+.life-title {
+  margin: 8px 0 0;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--ink);
+  // 标题最多两行：过长的省略，同一行里的卡片底边保持齐平
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 720px) {
+  // 手机上用单列大图：两列时图只有 170px 宽，长标题也会被截断
+  .life-grid {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+
+  .life-lede {
+    font-size: 16px;
+    margin-top: -14px;
+  }
+
+  .life-media.is-blank {
+    gap: 8px;
+  }
+
+  .life-day {
+    font-size: 72px;
+  }
+
+  .life-seal {
+    top: 18px;
+    left: 18px;
+    font-size: 11px;
+  }
+
+  .life-date {
+    margin-top: 12px;
+    font-size: 11px;
+  }
+
+  .life-title {
+    font-size: 17px;
+    line-height: 1.5;
+  }
+}

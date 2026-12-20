@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html
+  th:replace="~{modules/layout :: html (title = ${singlePage.spec.title},
+    description = ${singlePage.status.excerpt},
+    variant = 'inner',
+    type = 'website',
+    content = ~{::scoped})}"
+  xmlns:th="https://www.thymeleaf.org"
+>
+  <!-- 页面内容包进生活刊的公共作用域（见 modules/life.html 的 scope） -->
+  <th:block th:fragment="scoped" th:replace="~{modules/life :: scope(~{::content})}" />
+  <!-- 生活刊：自定义页面模板。页面本身的正文不显示，只借用它的标题和摘要，
+       内容是「生活」分类下的文章，按「配图 + 日期」排成卡片网格（卡片见 modules/life.html）。 -->
+  <th:block th:fragment="content">
+    <div class="container">
+      <div class="page-hero">
+        <h1 class="page-title" th:text="${singlePage.spec.title}"></h1>
+        <p class="page-desc">LIFE · 共 <span th:text="${#lists.size(lifePosts)}"></span> 篇 · 按时间倒序</p>
+      </div>
+
+      <!-- 引言：主题设置「生活刊 → 生活刊引言」，留空则用这个页面的摘要 -->
+      <th:block th:with="intro = ${!#strings.isEmpty(theme.config['life']?.intro) ? theme.config['life'].intro : singlePage.status.excerpt}">
+        <p class="life-lede" th:if="${!#strings.isEmpty(intro)}" th:text="${intro}"></p>
+      </th:block>
+
+      <th:block th:replace="~{modules/life :: grid(${lifePosts})}" />
+
+      <p class="empty-note" th:if="${#lists.isEmpty(lifeCats)}">
+        还没有对应到生活分类：在主题设置「生活刊」里填写分类别名（可在「文章 → 分类」里查看）。
+      </p>
+      <p class="empty-note" th:if="${!#lists.isEmpty(lifeCats) and #lists.isEmpty(lifePosts)}">生活刊下还没有文章。</p>
+    </div>
+  </th:block>
+</html>

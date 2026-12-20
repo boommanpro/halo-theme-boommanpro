@@ -4,35 +4,63 @@
     description = ${!#strings.isEmpty(category.spec.description) ? category.spec.description : ''},
     variant = 'inner',
     type = 'website',
-    content = ~{::content})}"
+    content = ~{::scoped})}"
   xmlns:th="https://www.thymeleaf.org"
 >
-  <th:block th:fragment="content" th:with="posts = ${postFinder.listByCategory(1, 0, category.metadata.name)}">
+  <!-- 页面内容包进生活刊的公共作用域（见 modules/life.html 的 scope） -->
+  <th:block th:fragment="scoped" th:replace="~{modules/life :: scope(~{::content})}" />
+  <!-- 技术分类只列技术刊的文章；生活分类的页面换成生活刊的卡片网格（与「生活」页面同一个版式） -->
+  <th:block
+    th:fragment="content"
+    th:with="
+      isLife = ${lifeNames.contains(category.metadata.name)},
+      items = ${postFinder.listByCategory(1, 0, category.metadata.name).items ?: {}},
+      techItems = ${items.?[__${isTech}__]}
+    "
+  >
     <div class="container">
       <div class="page-hero">
         <h1 class="page-title" th:text="${category.spec.displayName}"></h1>
         <p class="page-desc">
           <span th:if="${!#strings.isEmpty(category.spec.description)}" th:text="${category.spec.description} + ' · '"></span>共
-          <span th:text="${posts.total}"></span> 篇文章
+          <!-- 文章全被收进生活刊的分类，篇数照实写这个分类的总数，下面会说明它们去了哪儿 -->
+          <span th:text="${#lists.size(isLife or #lists.isEmpty(techItems) ? items : techItems)}"></span> 篇文章
         </p>
       </div>
 
-      <div class="article-list" th:if="${posts.items != null and !#lists.isEmpty(posts.items)}">
-        <a class="article-row" th:each="post, iter : ${posts.items}" th:href="${post.status.permalink}">
-          <span class="row-no" th:text="${#numbers.formatInteger(iter.count, 2)}"></span>
-          <span class="row-main">
-            <span class="row-title" th:text="${post.spec.title}"></span>
-            <span class="row-cats">
-              <th:block th:each="cat, catIter : ${post.categories}">
-                <th:block th:if="${catIter.index > 0}"> · </th:block>[[${cat.spec.displayName}]]
-              </th:block>
+      <th:block th:if="${isLife}">
+        <p class="life-lede" th:if="${!#strings.isEmpty(theme.config['life']?.intro)}" th:text="${theme.config['life'].intro}"></p>
+        <th:block th:replace="~{modules/life :: grid(${items})}" />
+        <p class="empty-note" th:if="${#lists.isEmpty(items)}">这个分类下还没有文章。</p>
+      </th:block>
+
+      <th:block th:unless="${isLife}">
+        <div class="article-list" th:if="${!#lists.isEmpty(techItems)}">
+          <a class="article-row" th:each="post, iter : ${techItems}" th:href="${post.status.permalink}">
+            <span class="row-no" th:text="${#numbers.formatInteger(iter.count, 2)}"></span>
+            <span class="row-main">
+              <span class="row-title" th:text="${post.spec.title}"></span>
+              <span class="row-cats">
+                <th:block th:each="cat, catIter : ${post.categories}">
+                  <th:block th:if="${catIter.index > 0}"> · </th:block>[[${cat.spec.displayName}]]
+                </th:block>
+              </span>
             </span>
-          </span>
-          <span class="row-date" th:text="${#dates.format(post.spec.publishTime, 'yyyy-MM-dd')}"></span>
-          <span class="row-arrow" aria-hidden="true">→</span>
-        </a>
-      </div>
-      <p class="empty-note" th:if="${posts.items == null or #lists.isEmpty(posts.items)}">这个分类下还没有文章。</p>
+            <span class="row-date" th:text="${#dates.format(post.spec.publishTime, 'yyyy-MM-dd')}"></span>
+            <span class="row-arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+        <!-- 分类下的文章因为同时属于生活分类而被收进生活刊时，这个页面是空的，指一下去哪儿看 -->
+        <th:block th:if="${#lists.isEmpty(techItems) and !#lists.isEmpty(items)}">
+          <th:block th:with="lifeUrl = ${#strings.arrayJoin(singlePageFinder.list(1, 0).items.?[spec.template == 'life'].![status.permalink], '')}">
+            <p class="empty-note">
+              <span th:text="${category.spec.displayName}"></span>下的文章都在生活刊里。
+              <a th:href="${lifeUrl}" th:unless="${#strings.isEmpty(lifeUrl)}">去生活刊 →</a>
+            </p>
+          </th:block>
+        </th:block>
+        <p class="empty-note" th:if="${#lists.isEmpty(items)}">这个分类下还没有文章。</p>
+      </th:block>
     </div>
   </th:block>
 </html>

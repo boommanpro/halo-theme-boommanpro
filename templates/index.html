@@ -4,14 +4,17 @@
     description = '',
     variant = 'home',
     type = 'website',
-    content = ~{::content})}"
+    content = ~{::scoped})}"
   xmlns:th="https://www.thymeleaf.org"
 >
+  <!-- 页面内容包进生活刊的公共作用域（见 modules/life.html 的 scope） -->
+  <th:block th:fragment="scoped" th:replace="~{modules/life :: scope(~{::content})}" />
   <th:block th:fragment="content">
-    <!-- 文章取 11 篇而不是 10 篇：第 1 篇用作下面的「封面故事」，文章索引从第 2 篇起显示满 10 行 -->
+    <!-- 首页只出现技术刊的文章（生活刊的文章在生活刊页面，见 modules/life.html）。
+         从技术刊里取 11 篇而不是 10 篇：第 1 篇用作下面的「封面故事」，文章索引从第 2 篇起显示满 10 行 -->
     <th:block
-      th:with="recentPosts = ${postFinder.list(1, 11)},
-               featuredPost = ${recentPosts.items != null and !#lists.isEmpty(recentPosts.items) ? recentPosts.items[0] : null},
+      th:with="recentPosts = ${techPosts},
+               featuredPost = ${!#lists.isEmpty(recentPosts) ? recentPosts[0] : null},
                skillUrl = ${#strings.isEmpty(theme.config.featured.skill_page_url) ? '/skill' : theme.config.featured.skill_page_url},
                secondaryUrl = ${theme.config.hero.cta_secondary_url}"
     >
@@ -64,14 +67,14 @@
           </div>
 
           <!-- 服务端直接渲染真实数字：原实现为占位符 00 + JS 滚动，首屏会有闪跳且爬虫读到 00。
-               勾选「实时统计」的项（旧配置里名为「写作存档」的项）由 postFinder 现算，避免配置数字过期。 -->
+               勾选「实时统计」的项（旧配置里名为「写作存档」的项）现算技术刊的文章数，不含生活刊，避免配置数字过期。 -->
           <div class="hero-stats" data-reveal style="--d:.15s" th:if="${theme.config.hero.stats != null}">
             <div class="stat" th:each="s : ${theme.config.hero.stats}">
               <div class="stat-no">
                 <span
                   th:with="live = ${s.live == true or (s.live == null and s.label == '写作存档')},
                            shown = ${s.value instanceof T(java.lang.Number) ? #numbers.formatInteger(s.value, 1) : s.value}"
-                  th:text="${live ? #numbers.formatInteger(postFinder.list(1, 1).total, 1) : shown}"
+                  th:text="${live ? #numbers.formatInteger(#lists.size(techPosts), 1) : shown}"
                   >7</span
                 ><span class="unit" th:text="${s.unit}"></span>
               </div>
@@ -142,12 +145,12 @@
             <h2 class="sec-title">文章索引</h2>
           </div>
 
-          <!-- 第 1 篇（iter.index == 0）已经在上面作为「封面故事」展示，这里跳过它；编号从 01 重新数起 -->
+          <!-- 第 1 篇（iter.index == 0）已经在上面作为「封面故事」展示，这里跳过它；编号从 01 重新数起，共 10 行 -->
           <div class="article-list" id="articleList">
             <a
               class="article-row"
-              th:each="post, iter : ${recentPosts.items}"
-              th:if="${iter.index > 0}"
+              th:each="post, iter : ${recentPosts}"
+              th:if="${iter.index > 0 and iter.index < 11}"
               th:href="${post.status.permalink}"
               data-reveal
             >

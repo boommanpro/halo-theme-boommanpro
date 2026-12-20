@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org">
+  <!-- ==================== 生活刊：公共作用域 ====================
+       站点分两刊：归入「生活」的分类（主题设置「生活刊 → 生活分类别名」）下的文章属于生活刊，
+       其余都属于技术刊。首页、归档、分类、标签、文章页和生活刊页面都把自己的 content 片段包进 scope，
+       在里面可以直接用这些变量：
+         lifeCats   生活分类（CategoryVo 列表）
+         lifeNames  生活分类的 metadata.name 集合
+         allPosts   全部已发布文章（置顶在前，其余按时间倒序）
+         lifePosts  生活刊文章
+         techPosts  技术刊文章
+         isTech     判断「当前这一篇是不是技术文章」的表达式（一段字符串），用 __${isTech}__ 嵌进选择表达式
+       一篇文章的任一分类属于生活分类，它就是生活文章。
+       文章列表一次取 1000 篇：页大小填 0 时 Halo 也是按默认的 1000 篇处理，还会每次打一条告警。
+       注意：Halo 的表达式环境里，选择表达式（.[...]）内部访问外层变量必须写 #root.，直接写变量名只会被当成
+       当前遍历到的那个对象的属性（找不到就报错）。当前对象的字段写成 #this.，和真正的外层变量区分开。 -->
+  <th:block
+    th:fragment="scope(content)"
+    th:with="
+      lifeCfg = ${theme.config['life']},
+      lifeSlugs = ${',' + #strings.replace(!#strings.isEmpty(lifeCfg?.category_slugs) ? lifeCfg.category_slugs : 'thoughts', ' ', '') + ','},
+      lifeCats = ${categoryFinder.listAll().?[#strings.contains(#root.lifeSlugs, ',' + spec.slug + ',')]},
+      lifeNames = ${lifeCats.![metadata.name]},
+      allPosts = ${postFinder.list(1, 1000).items ?: {}},
+      lifePosts = ${allPosts.?[!#lists.isEmpty(#this.categories.?[#root.lifeNames.contains(#this.metadata.name)])]},
+      techPosts = ${allPosts.?[#lists.isEmpty(#this.categories.?[#root.lifeNames.contains(#this.metadata.name)])]},
+      isTech = ${'#lists.isEmpty(#this.categories.?[#root.lifeNames.contains(#this.metadata.name)])'}
+    "
+  >
+    <th:block th:replace="${content}" />
+  </th:block>
+
+  <!-- ==================== 生活刊：卡片网格 ====================
+       posts：按时间倒序的文章列表 -->
+  <div th:fragment="grid(posts)" class="life-grid">
+    <th:block th:each="post : ${posts}">
+      <th:block th:replace="~{modules/life :: card(${post})}" />
+    </th:block>
+  </div>
+
+  <!-- ==================== 生活刊：一张卡片 ====================
+       卡片 = 配图 + 日期 + 标题。配图依次取：文章封面 → 正文里的第一张图（主题设置里可以关掉）→ 都没有时是「日期卡」。
+       正文只在没有封面的文章上读一次，只为找出第一张图。 -->
+  <th:block
+    th:fragment="card(post)"
+    th:with="body = ${!#strings.isEmpty(post.spec.cover) || theme.config['life']?.body_image == false ? null : postFinder.content(post.metadata.name)?.content}"
+  >
+    <th:block
+      th:with="
+        at = ${#strings.isEmpty(body) ? -1 : #strings.indexOf(body, '<img')},
+        et = ${at >= 0 ? body.indexOf('>', at) : -1},
+        sq = ${at >= 0 ? body.indexOf('src=', at) : -1}
+      "
+    >
+      <!-- 模板属性里不能出现字面双引号（会截断 th:with 的解析），所以先看 src= 后面跟的是哪种引号，再找它的另一半。
+           变量名不能叫 eq / lt / gt 这类词：Thymeleaf 把它们当运算符，th:with 会直接解析失败 -->
+      <th:block
+        th:with="
+          quote = ${sq >= 0 && sq < et ? body.charAt(sq + 4) : null},
+          end = ${quote != null && (quote.toString().codePointAt(0) == 34 || quote.toString().codePointAt(0) == 39) ? body.indexOf(quote.toString(), sq + 5) : -1},
+          image = ${!#strings.isEmpty(post.spec.cover)
+            ? post.spec.cover
+            : (sq >= 0 && end > sq && !#strings.startsWith(#strings.substring(body, sq + 5, end), 'data:') ? #strings.substring(body, sq + 5, end) : null)}
+        "
+      >
+        <a class="life-card" th:href="${post.status.permalink}">
+          <figure class="life-media" th:classappend="${image == null ? 'is-blank' : ''}">
+            <img th:if="${image != null}" th:src="${image}" alt="" loading="lazy" decoding="async" />
+            <th:block th:if="${image == null}">
+              <span class="life-seal" aria-hidden="true">生活</span>
+              <span class="life-day" aria-hidden="true" th:text="${#numbers.formatInteger(#dates.day(post.spec.publishTime), '00')}"></span>
+              <span class="life-ym" aria-hidden="true" th:text="${#dates.year(post.spec.publishTime) + ' · ' + #numbers.formatInteger(#dates.month(post.spec.publishTime), '00')}"></span>
+            </th:block>
+          </figure>
+          <span class="life-date">
+            <time th:datetime="${#dates.format(post.spec.publishTime, 'yyyy-MM-dd')}" th:text="${#dates.format(post.spec.publishTime, 'yyyy-MM-dd')}"></time>
+            <span class="arr" aria-hidden="true">→</span>
+          </span>
+          <h3 class="life-title" th:text="${post.spec.title}"></h3>
+        </a>
+      </th:block>
+    </th:block>
+  </th:block>
+</html>

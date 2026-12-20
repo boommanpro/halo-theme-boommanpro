@@ -4,23 +4,40 @@
     description = '',
     variant = 'inner',
     type = 'website',
-    content = ~{::content})}"
+    content = ~{::scoped})}"
   xmlns:th="https://www.thymeleaf.org"
 >
-  <th:block th:fragment="content" th:with="tags = ${tagFinder.listAll()}">
+  <!-- 页面内容包进生活刊的公共作用域（见 modules/life.html 的 scope） -->
+  <th:block th:fragment="scoped" th:replace="~{modules/life :: scope(~{::content})}" />
+  <!-- 这里只列技术刊用到的标签，篇数就是点进去能看到的文章数。不用 Halo 记在标签上的篇数再减去生活刊的：
+       那个数会偏大（比如删掉的文章还算在里面），和标签页实际列出的条数对不上，所以直接数技术刊里带这个标签的文章。
+       只被生活刊用到的标签不列。 -->
+  <th:block
+    th:fragment="content"
+    th:with="
+      allTags = ${tagFinder.listAll() ?: {}},
+      techTags = ${',' + #strings.arrayJoin(techPosts.![#strings.arrayJoin(#this.tags.![#this.metadata.name], ',')], ',') + ','},
+      shown = ${allTags.?[#strings.contains(#root.techTags, ',' + metadata.name + ',')]}
+  "
+>
     <div class="container">
       <div class="page-hero">
         <h1 class="page-title">标签</h1>
-        <p class="page-desc">共 <span th:text="${#lists.size(tags)}"></span> 个标签</p>
+        <p class="page-desc">共 <span th:text="${#lists.size(shown)}"></span> 个标签</p>
       </div>
 
-      <div class="tag-cloud" th:if="${!#lists.isEmpty(tags)}">
-        <a class="chip" th:each="tag : ${tags}" th:href="${tag.status.permalink}">
+      <div class="tag-cloud" th:if="${!#lists.isEmpty(shown)}">
+        <a
+          class="chip"
+          th:each="tag : ${shown}"
+          th:with="techCount = ${#lists.size(techPosts.?[#this.tags.![#this.metadata.name].contains(#root.tag.metadata.name)])}"
+          th:href="${tag.status.permalink}"
+        >
           <span class="chip-name" th:text="${tag.spec.displayName}"></span>
-          <span class="cnt" th:text="${tag.status.postCount == null ? 0 : tag.status.postCount}"></span>
+          <span class="cnt" th:text="${techCount}"></span>
         </a>
       </div>
-      <p class="empty-note" th:if="${#lists.isEmpty(tags)}">还没有标签。</p>
+      <p class="empty-note" th:if="${#lists.isEmpty(shown)}">还没有标签。</p>
     </div>
   </th:block>
 </html>

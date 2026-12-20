@@ -88,7 +88,10 @@
     <nav class="site-nav" aria-label="页面导航">
       <div class="container nav-inner">
         <!-- 站点导航：后台「主菜单」。当前项按路径前缀在服务端判定（/post 同时命中归档与文章），
-             不依赖脚本纠正，无 JS 与首帧时高亮也是对的。 -->
+             不依赖脚本纠正，无 JS 与首帧时高亮也是对的。
+             菜单项指向的文章 / 页面 / 分类被删除，或者刚新建还没解析完时，status.href 是空的：
+             这时退回它自己填的地址，连地址也没有就不渲染这一项——模板里任何一处表达式报错，
+             Halo 返回的都是 200 + 半截页面。 -->
         <th:block
           th:with="menu = ${menuFinder.getPrimary()},
                    archivePrefix = ${#strings.isEmpty(theme.config.global.archive_prefix) ? '/archives' : theme.config.global.archive_prefix},
@@ -98,15 +101,17 @@
             <div
               class="nav-item"
               th:each="item : ${menu.menuItems}"
-              th:with="href = ${#strings.length(item.status.href) > 1 && #strings.endsWith(item.status.href, '/') ? #strings.substring(item.status.href, 0, #strings.length(item.status.href) - 1) : item.status.href},
+              th:with="rawHref = ${!#strings.isEmpty(item.status?.href) ? item.status.href : item.spec?.href},
+                       href = ${#strings.isEmpty(rawHref) ? null : (#strings.length(rawHref) > 1 && #strings.endsWith(rawHref, '/') ? #strings.substring(rawHref, 0, #strings.length(rawHref) - 1) : rawHref)},
                        hasDrop = ${item.children != null && !#lists.isEmpty(item.children)},
-                       hit = ${#strings.startsWith(href, '/') && (#strings.equals(href, '/') ? #strings.equals(reqPath, '/') : #strings.startsWith(reqPath + '/', href + '/'))},
+                       hit = ${!#strings.isEmpty(href) && #strings.startsWith(href, '/') && (#strings.equals(href, '/') ? #strings.equals(reqPath, '/') : #strings.startsWith(reqPath + '/', href + '/'))},
                        childHit = ${hasDrop && !#lists.isEmpty(item.children.?[status.href != null && !#strings.equals(status.href, '/') && (#root.reqPath + '/').startsWith(((status.href.length() > 1 and status.href.endsWith('/')) ? status.href.substring(0, status.href.length() - 1) : status.href) + '/')])}"
             >
               <a
                 class="nav-link"
+                th:if="${!#strings.isEmpty(href)}"
                 th:classappend="${hit || childHit ? 'is-active' : ''}"
-                th:href="${item.status.href}"
+                th:href="${href}"
                 th:attr="target=${item.spec.target != null && item.spec.target.value == '_blank'} ? '_blank' : null, rel=${item.spec.target != null && item.spec.target.value == '_blank'} ? 'noopener' : null, aria-haspopup=${hasDrop} ? 'true' : null, aria-expanded=${hasDrop} ? 'false' : null"
                 th:aria-current="${hit ? 'page' : null}"
               >
@@ -116,10 +121,12 @@
                 <th:block th:each="child : ${item.children}">
                   <a
                     class="nav-drop-link"
-                    th:with="chref = ${#strings.length(child.status.href) > 1 && #strings.endsWith(child.status.href, '/') ? #strings.substring(child.status.href, 0, #strings.length(child.status.href) - 1) : child.status.href},
-                             chit = ${#strings.startsWith(chref, '/') && #strings.startsWith(reqPath + '/', chref + '/')}"
+                    th:with="crawHref = ${!#strings.isEmpty(child.status?.href) ? child.status.href : child.spec?.href},
+                             chref = ${#strings.isEmpty(crawHref) ? null : (#strings.length(crawHref) > 1 && #strings.endsWith(crawHref, '/') ? #strings.substring(crawHref, 0, #strings.length(crawHref) - 1) : crawHref)},
+                             chit = ${!#strings.isEmpty(chref) && #strings.startsWith(chref, '/') && #strings.startsWith(reqPath + '/', chref + '/')}"
+                    th:if="${!#strings.isEmpty(chref)}"
                     th:classappend="${chit ? 'is-active' : ''}"
-                    th:href="${child.status.href}"
+                    th:href="${chref}"
                     th:aria-current="${chit ? 'page' : null}"
                     th:attr="target=${child.spec.target != null && child.spec.target.value == '_blank'} ? '_blank' : null, rel=${child.spec.target != null && child.spec.target.value == '_blank'} ? 'noopener' : null"
                   >

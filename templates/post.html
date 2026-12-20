@@ -4,16 +4,25 @@
     description = ${post.status.excerpt},
     variant = 'inner',
     type = 'article',
-    content = ~{::content})}"
+    content = ~{::scoped})}"
   xmlns:th="https://www.thymeleaf.org"
 >
+  <!-- 页面内容包进生活刊的公共作用域（见 modules/life.html 的 scope） -->
+  <th:block th:fragment="scoped" th:replace="~{modules/life :: scope(~{::content})}" />
+  <!-- 上下篇与相关阅读只在同一刊里找：技术文章在技术刊里找上一篇 / 下一篇，生活文章在生活刊里找。
+       siblings 是这一刊的全部文章（置顶在前，其余按时间倒序），列表里排在当前这篇后面的是更早的一篇。 -->
   <th:block
     th:fragment="content"
     th:with="
-      cursor = ${postFinder.cursor(post.metadata.name)},
+      isLifePost = ${!#lists.isEmpty(post.categories.?[#root.lifeNames.contains(#this.metadata.name)])},
+      siblings = ${isLifePost ? lifePosts : techPosts},
+      siblingNames = ${siblings.![#this.metadata.name]},
+      position = ${siblingNames.indexOf(post.metadata.name)},
+      older = ${position >= 0 && position + 1 < #lists.size(siblings) ? siblings[position + 1] : null},
+      newer = ${position > 0 ? siblings[position - 1] : null},
       relatedCount = ${theme.config.post.related_count instanceof T(java.lang.Number) ? theme.config.post.related_count.intValue() : 3},
-      sameCategory = ${!#lists.isEmpty(post.categories) ? postFinder.listByCategory(1, 0, post.categories[0].metadata.name).items.?[metadata.name != #root.post.metadata.name] : null},
-      related = ${sameCategory != null and !#lists.isEmpty(sameCategory) ? sameCategory : postFinder.list(1, relatedCount + 1).items.?[metadata.name != #root.post.metadata.name]},
+      categoryPeers = ${!#lists.isEmpty(post.categories) ? (postFinder.listByCategory(1, 0, post.categories[0].metadata.name).items ?: {}).?[#root.siblingNames.contains(#this.metadata.name)].?[#this.metadata.name != #root.post.metadata.name] : null},
+      related = ${!#lists.isEmpty(categoryPeers) ? categoryPeers : siblings.?[#this.metadata.name != #root.post.metadata.name]},
       showComment = ${(theme.config.global.comment_enabled == null or theme.config.global.comment_enabled)
         and (post.spec.allowComment == null or post.spec.allowComment)
         and pluginFinder.available('PluginCommentWidget')},
@@ -58,30 +67,21 @@
             </p>
           </div>
 
-          <!-- 上下篇：文章列表按时间倒序，cursor.previous 是更早的一篇，cursor.next 是更新的一篇 -->
-          <nav
-            class="post-nav"
-            th:if="${cursor != null and (cursor.previous != null or cursor.next != null)}"
-            aria-label="文章导航"
-          >
-            <a class="post-nav-link" th:if="${cursor.previous != null}" th:href="${cursor.previous.status.permalink}" rel="prev">
+          <!-- 上下篇：older 是更早的一篇，newer 是更新的一篇 -->
+          <nav class="post-nav" th:if="${older != null or newer != null}" aria-label="文章导航">
+            <a class="post-nav-link" th:if="${older != null}" th:href="${older.status.permalink}" rel="prev">
               <span class="pn-label">← 上一篇</span>
-              <span class="pn-title" th:text="${cursor.previous.spec.title}"></span>
+              <span class="pn-title" th:text="${older.spec.title}"></span>
             </a>
-            <span class="post-nav-link is-empty" th:if="${cursor.previous == null}" aria-hidden="true"></span>
-            <a
-              class="post-nav-link is-next"
-              th:if="${cursor.next != null}"
-              th:href="${cursor.next.status.permalink}"
-              rel="next"
-            >
+            <span class="post-nav-link is-empty" th:if="${older == null}" aria-hidden="true"></span>
+            <a class="post-nav-link is-next" th:if="${newer != null}" th:href="${newer.status.permalink}" rel="next">
               <span class="pn-label">下一篇 →</span>
-              <span class="pn-title" th:text="${cursor.next.spec.title}"></span>
+              <span class="pn-title" th:text="${newer.spec.title}"></span>
             </a>
-            <span class="post-nav-link is-empty" th:if="${cursor.next == null}" aria-hidden="true"></span>
+            <span class="post-nav-link is-empty" th:if="${newer == null}" aria-hidden="true"></span>
           </nav>
 
-          <!-- 相关文章：优先同分类，先剔除本文再编号；同分类没有其它文章时退回最新文章 -->
+          <!-- 相关文章：优先同分类（同一刊里的），先剔除本文再编号；同分类没有其它文章时退回本刊最新的文章 -->
           <div class="related-posts" th:if="${!#lists.isEmpty(related)}">
             <div class="related-title">相关阅读</div>
             <div class="article-list">
