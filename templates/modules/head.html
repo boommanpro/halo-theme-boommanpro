@@ -116,6 +116,20 @@
       </th:block>
     </th:block>
 
+    <!-- 站点图标。配色在主题设置里选：默认是黑白线条、跟着浏览器的深浅色走（浅色黑线、深色白线），也可以固定黑线。
+         favicon 是一张独立图片，读不到页面里的变量，标签栏是深是浅只能靠 SVG 自己的媒体查询判断。
+         Safari 的标签页不显示 SVG，用一张 PNG 兜底（纸色圆角底的黑线，深浅标签栏上都看得见）；
+         apple-touch-icon 给 iOS 加到主屏幕用 -->
+    <th:block
+      th:with="inkIcon = ${theme.config.global.favicon_scheme == 'ink'},
+               iconSvg = ${inkIcon ? '/assets/favicon-ink.svg' : '/assets/favicon.svg'},
+               iconPng = ${inkIcon ? '/assets/favicon-32x32-ink.png' : '/assets/favicon-32x32.png'}"
+    >
+      <link rel="icon" type="image/png" sizes="32x32" th:href="@{${iconPng}}" />
+      <link rel="icon" type="image/svg+xml" th:href="@{${iconSvg}}" />
+    </th:block>
+    <link rel="apple-touch-icon" th:href="@{/assets/apple-touch-icon.png}" />
+
     <!-- 自托管字体：标题用思源宋体按 unicode-range 切片，正文走系统字体，不再依赖 Google Fonts -->
     <link
       rel="stylesheet"

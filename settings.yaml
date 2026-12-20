@@ -33,6 +33,16 @@ spec:
           accepts:
             - "image/*"
           help: 文章没有设置封面时，分享到社交平台所用的图片（建议 1200×630）；留空则回退到站点 Logo
+        - $formkit: select
+          name: favicon_scheme
+          label: 站点图标配色
+          value: auto
+          options:
+            - label: 黑白线条，跟随浏览器的深浅色（浅色黑线、深色白线）
+              value: auto
+            - label: 固定黑线
+              value: ink
+          help: 浏览器标签页上的图标。Safari 的标签页不显示 SVG，会改用一张纸色底黑线的 PNG
         - $formkit: repeater
           name: socials
           label: 顶部信息条链接
@@ -318,7 +328,32 @@ spec:
           label: 作者像
           accepts:
             - "image/*"
-          help: 显示在姓名上方。建议用透明底的 PNG，手绘的墨线可以直接落在纸面上；留空则不显示
+          help: 显示在姓名上方，显示时裁成圆形，建议用正方形的彩色头像；留空则用主题自带的头像。启用了 3D 作者像时，它是人物加载期间的占位和不支持 WebGL 时的替代
+        - $formkit: text
+          name: avatar_model
+          label: 3D 作者像（模型地址）
+          value: "default"
+          help: 填 GLB 模型地址时，作者像的位置换成一个可交互的 3D 人物（会跟着鼠标转头，可以拖动，点一下会跳）；填 default 用主题自带的模型，留空则只显示上面的静态图片
+        - $formkit: select
+          name: avatar_default
+          label: 默认展示
+          value: "3d"
+          options:
+            - label: 3D 人物
+              value: "3d"
+            - label: 静态头像
+              value: still
+          help: 只在启用了 3D 作者像时有意义。访客在「3D / 头像」之间点过之后，以后按他点过的来
+        - $formkit: radio
+          name: avatar_toggle
+          label: 显示「3D / 头像」切换按钮
+          value: true
+          options:
+            - label: 显示
+              value: true
+            - label: 不显示
+              value: false
+          help: 切换按钮在作者像的右上角，访客可以自己换成静态头像；只在启用了 3D 作者像时出现
         - $formkit: repeater
           name: rows
           label: 信息列表

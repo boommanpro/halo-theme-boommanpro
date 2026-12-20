@@ -752,7 +752,7 @@
   max-width: 40ch;
 }
 
-// 作者像（主题设置里填了图片地址才输出）。建议用透明底的墨线图，直接画在纸面上
+// 作者像的静态图。主题自带一张方形的彩色头像（主题设置里也可以换），显示时裁成圆形；彩色图在深色纸面上不另作处理
 .about-portrait {
   margin: 0 0 24px;
   height: clamp(120px, 11vw, 156px);
@@ -761,12 +761,174 @@
     display: block;
     height: 100%;
     width: auto;
+    // 不是正方形的图先居中裁成正方形，免得圆角把它裁成椭圆
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 50%;
   }
 }
 
-// 墨线在深色的纸上反相成亮线
-[data-theme="dark"] .about-portrait img {
-  filter: invert(1) sepia(0.35);
+// 3D 作者像（主题设置里填了模型地址才有，画法见 src/js/avatar.js）。
+// 脚本确认画得出来之后才加上 .is-3d：给人物留一个比静态图高的框，人物到场时下面的内容不会被顶开；
+// 没有脚本、不支持 WebGL 或者访客开着省流量时没有这个类，版面和只有静态图时一模一样
+.about-portrait.is-3d {
+  // 框的高度。静态头像的大小和位置按它来算，要和脚本里的人物站位（src/js/avatar.js 的 layout）保持一致
+  --figure-h: clamp(200px, 19vw, 260px);
+
+  position: relative;
+  height: var(--figure-h);
+  // 单栏布局（平板和手机）里这一栏有整行那么宽，框跟着变宽的话，右对齐的操作提示会被甩到离人物很远的地方
+  width: min(100%, 400px);
+
+  // 静态图是人物的替身，大小和位置都对着人物身后那一圈淡色，也就是人物站的地方：
+  // 横向在人物的中轴上（和下面的姓名对齐，框很窄时就居中），纵向在人物身体的中心，所以看起来在框的正中偏上。
+  // 人物还没下载好、下载失败、或者访客切到「头像」时看到的就是它；人物到场时在同一个位置接替它。
+  // 默认就显示头像时脚本不会建场景，那一圈还不存在，所以这里是脚本里那套算法的 CSS 版
+  .about-figure__still {
+    position: absolute;
+    left: min(50%, calc(var(--figure-h) * 0.44));
+    top: 54%;
+    width: calc(var(--figure-h) * 0.79);
+    height: calc(var(--figure-h) * 0.79);
+    transform: translate(-50%, -50%);
+    transition: opacity 0.45s ease;
+  }
+
+  // 人物身后的一圈淡色，用主题的强调色；位置和大小由脚本按人物的站位写进 --halo-x / --halo-y / --halo-r
+  .about-figure__halo {
+    position: absolute;
+    left: calc(var(--halo-x, 50%) - var(--halo-r, 0px));
+    top: calc(var(--halo-y, 50%) - var(--halo-r, 0px));
+    width: calc(var(--halo-r, 0px) * 2);
+    height: calc(var(--halo-r, 0px) * 2);
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--accent-soft) 55%, transparent 72%);
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+
+  .about-figure__stage {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    // 手指在人物上左右拖是转人物，上下拖照常滚动页面
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  &.is-grabbing .about-figure__stage {
+    cursor: grabbing;
+  }
+
+  // 人物到场：静态图淡出，画布和那一圈淡色淡入
+  &.is-live {
+    .about-figure__still {
+      opacity: 0;
+    }
+
+    .about-figure__halo,
+    .about-figure__stage {
+      opacity: 1;
+    }
+  }
+
+  // 操作提示只占人物右边空着的地方，窄到放不下时折成两行
+  .about-figure__hint {
+    position: absolute;
+    right: 0;
+    bottom: 10px;
+    max-width: calc(100% - var(--halo-x, 50%) - var(--halo-r, 0px));
+    font-family: var(--font-sans);
+    font-size: 12px;
+    line-height: 1.6;
+    letter-spacing: 0.02em;
+    text-align: right;
+    color: var(--ink-3);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+
+    &.is-show {
+      opacity: 1;
+    }
+  }
+
+  // 「3D / 头像」切换，放在框的右上角——人物站在左边，那里空着。样式和导航条上的按钮一致：细线框，
+  // 选中的一段反色（墨底纸字）。要压在画布上面：画布铺满整个框
+  .about-figure__switch {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 2;
+    display: inline-flex;
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+    background: var(--bg);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    line-height: 1;
+
+    button {
+      padding: 6px 10px;
+      border: 0;
+      border-radius: 1px;
+      background: none;
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+
+      &[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--bg);
+      }
+    }
+  }
+
+  // 切到头像：画布、那一圈淡色和操作提示都收起，静态图一直留着。
+  // 画布铺满整个框，收起时要连指针事件一起停掉，不然头像区域还是「可拖动」的手势。
+  // 写在它们各自的规则后面，才能盖过「人物到场」和「提示露出」那两条
+  &.is-still {
+    .about-figure__stage,
+    .about-figure__halo,
+    .about-figure__hint {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .about-figure__still {
+      opacity: 1;
+    }
+  }
+
+  @media (max-width: 720px) {
+    --figure-h: 200px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .about-figure__still,
+    .about-figure__halo,
+    .about-figure__stage,
+    .about-figure__hint,
+    .about-figure__switch button {
+      transition: none;
+    }
+  }
 }
 
 .about-list {

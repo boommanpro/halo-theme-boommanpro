@@ -224,13 +224,49 @@
 
           <div class="about-grid">
             <div class="about-intro" data-reveal>
-              <!-- 作者像：主题设置里填了图片地址才显示。建议用透明底的 PNG，墨线直接落在纸面上 -->
-              <figure
-                class="about-portrait"
-                th:if="${theme.config.about.avatar != null && !#strings.isEmpty(theme.config.about.avatar)}"
+              <!-- 作者像。填了 3D 模型地址时是一个可交互的人物（画法见 src/js/avatar.js）：画出来之前显示静态图，
+                   不支持 WebGL 或者加载失败时静态图一直留着。没有填模型地址时，是单独的静态图。
+                   模型地址这一项留空才算关闭——旧配置里没有这一项，也按开启处理。
+                   地址里的 default 指主题自带的模型；四个资源地址都交给脚本去按需加载。
+                   静态图：主题设置里填了图片地址就用它，没填就用主题自带的那张。
+                   data-default 是默认展示哪一个（没填按 3D），data-toggle 是出不出「3D / 头像」切换按钮（没填按出）；
+                   这两项旧配置里没有，所以属性可能不存在，由脚本按默认值处理 -->
+              <th:block
+                th:with="model = ${theme.config.about.avatar_model},
+                         hasModel = ${model == null || !#strings.isEmpty(model)},
+                         bundledStill = @{/assets/avatar/avatar.jpg},
+                         still = ${theme.config.about.avatar != null && !#strings.isEmpty(theme.config.about.avatar) ? theme.config.about.avatar : bundledStill}"
               >
-                <img th:src="${theme.config.about.avatar}" th:alt="${theme.config.about.name}" />
-              </figure>
+                <figure
+                  class="about-portrait"
+                  id="aboutAvatar"
+                  th:if="${hasModel}"
+                  th:data-model="@{${model == null || model == 'default' ? '/assets/avatar/avatar.glb' : model}}"
+                  th:data-three="@{/assets/vendor/three@0.128.0.min.js}"
+                  th:data-loader="@{/assets/vendor/GLTFLoader@0.128.0.js}"
+                  th:data-meshopt="@{/assets/vendor/meshopt_decoder@0.18.1.js}"
+                  th:data-default="${theme.config.about.avatar_default}"
+                  th:data-toggle="${theme.config.about.avatar_toggle}"
+                >
+                  <img
+                    class="about-figure__still"
+                    th:src="${still}"
+                    th:alt="${theme.config.about.name}"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
+
+                <!-- 静态作者像：方形的彩色头像，显示时裁成圆形 -->
+                <figure class="about-portrait" th:if="${!hasModel}">
+                  <img
+                    th:src="${still}"
+                    th:alt="${theme.config.about.name}"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
+              </th:block>
               <h3 class="about-name" th:text="${theme.config.about.name}"></h3>
               <p class="about-motto" th:text="${theme.config.about.motto}"></p>
               <p class="about-bio" th:text="${theme.config.about.bio}"></p>

@@ -29,6 +29,27 @@
     display: none;
   }
 
+  // 3D 作者像不进纸面：回到静态图和它原来的高度
+  .about-portrait.is-3d {
+    height: clamp(120px, 11vw, 156px);
+  }
+
+  .about-figure__halo,
+  .about-figure__stage,
+  .about-figure__hint,
+  .about-figure__switch {
+    display: none !important;
+  }
+
+  // 作者像回到只有静态图时的样子：不再按 3D 的框居中摆放
+  .about-portrait.is-3d .about-figure__still {
+    position: static;
+    width: auto;
+    height: 100%;
+    transform: none;
+    opacity: 1 !important;
+  }
+
   .site-footer {
     margin-top: 24px;
   }
