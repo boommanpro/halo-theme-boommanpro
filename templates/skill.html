@@ -171,6 +171,16 @@
         }
       }
 
+      /* 可点的徽标（如独立视图里的主题，点回该主题的列表） */
+      a.sk-badge {
+        text-decoration: none;
+
+        &:hover {
+          color: var(--accent-ink);
+          border-color: var(--line-strong);
+        }
+      }
+
       .sk-card-summary {
         font-size: 13.5px;
         line-height: 1.7;
@@ -273,7 +283,8 @@
         background: var(--card);
         padding: 18px 20px 14px;
 
-        &.is-expanded .sk-prompt-body {
+        &.is-expanded .sk-prompt-body,
+        &.is-full .sk-prompt-body {
           max-height: none;
         }
       }
@@ -284,6 +295,15 @@
         font-size: 17px;
         line-height: 1.45;
         color: var(--ink);
+
+        /* 标题是进独立视图的链接 */
+        &:hover {
+          color: var(--accent-ink);
+        }
+      }
+
+      a.sk-prompt-title {
+        text-decoration: none;
       }
 
       .sk-prompt-badges {
@@ -328,6 +348,11 @@
         font-size: 11px;
         letter-spacing: 0.18em;
         color: var(--ink-3);
+      }
+
+      .sk-prompt-bar-actions {
+        display: inline-flex;
+        gap: 6px;
       }
 
       .sk-prompt-copy {
@@ -468,6 +493,20 @@
           color: var(--ink);
           font-weight: 600;
         }
+
+        /* 统计行里的链接（如提示词来源）跟着数值的颜色走 */
+        a {
+          color: inherit;
+          text-decoration: none;
+
+          &:hover {
+            color: var(--accent-ink);
+          }
+        }
+      }
+
+      .sk-detail-summary:last-child {
+        margin-bottom: 0;
       }
 
       .sk-actions {
@@ -903,6 +942,10 @@
       marked.setOptions({ breaks: true, gfm: true });
 
       const API_BASE = '/showcase-api';
+      // 页面自己的标题（如「Skill · 技能库 · boommanpro」）；单条提示词的独立视图会临时改掉
+      // document.title，离开时还原。站点名取最后一个「·」分段，拼到独立视图标题的末尾
+      const BASE_TITLE = document.title;
+      const SITE_NAME = BASE_TITLE.split(' · ').pop() || BASE_TITLE;
       let allSkills = [];
       let categories = [];
       let currentCategory = '';
@@ -951,12 +994,27 @@
         clearTimeout(t._t);
         t._t = setTimeout(() => t.classList.remove('is-show'), 2000);
       }
-      function copyText(text) {
-        if (navigator.clipboard) { navigator.clipboard.writeText(text).then(() => showToast('已复制到剪贴板')); return; }
-        const ta = document.createElement('textarea'); ta.value = text;
-        document.body.appendChild(ta); ta.select();
-        document.execCommand('copy'); document.body.removeChild(ta);
-        showToast('已复制到剪贴板');
+      function copyText(text, msg) {
+        const done = () => showToast(msg || '已复制到剪贴板');
+        // 剪贴板接口在非安全上下文或被浏览器拒绝时会 reject，这时回退到 textarea
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+          return;
+        }
+        fallbackCopy(text, done);
+      }
+      function fallbackCopy(text, done) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        if (ok) done(); else showToast('复制失败，请手动选择文本');
       }
 
       function updateContent(html) {
@@ -992,12 +1050,18 @@
 
       function handleRoute(path) {
         const cleanPath = path.replace(/\/+$/, '') || '/';
+        document.title = BASE_TITLE;
         if (cleanPath === '/') renderSkillList();
         else if (cleanPath.startsWith('/c/')) renderSkillList(decodeURIComponent(cleanPath.substring(3)));
         else if (cleanPath === '/prompts') renderPromptList('');
         else if (cleanPath.startsWith('/pt/')) renderPromptList(decodeURIComponent(cleanPath.substring(4)));
         else if (cleanPath.startsWith('/d/')) renderSkillDetail(decodeURIComponent(cleanPath.substring(3)));
+        else if (cleanPath.startsWith('/p/')) renderPromptDetail(safeDecode(cleanPath.substring(3)));
         else renderSkillList();
+      }
+
+      function safeDecode(str) {
+        try { return decodeURIComponent(str); } catch (e) { return str; }
       }
 
       // ---------- 列表 ----------
@@ -1159,30 +1223,43 @@
         attachPromptEvents();
       }
 
+      // 来源行：有名称 + 可放行的链接 → 「来源：名称 ↗」；只有名称 → 不可点的文字；只有链接 → 「来源 ↗」
+      // withPrefix=false 用于已有 SOURCE 标签的地方（独立视图头部），只显示名称本身
+      function promptSourceHtml(p, cls = 'sk-prompt-source', withPrefix = true) {
+        const name = (p.sourceName || '').trim();
+        const url = isSafeUrl(p.sourceUrl) ? p.sourceUrl : '';
+        const text = withPrefix ? (name ? `来源：${escapeHtml(name)}` : '来源') : escapeHtml(name || '原文');
+        const attr = cls ? ` class="${cls}"` : '';
+        if (url) {
+          return `<a${attr} href="${escapeHtmlAttr(url)}" target="_blank" rel="noopener noreferrer">${text} ↗</a>`;
+        }
+        return name ? `<span${attr}>${text}</span>` : '';
+      }
+
       function renderPromptCard(p) {
         const badges = [
           p.topicName ? `<span class="sk-badge is-cat">${escapeHtml(p.topicName)}</span>` : '',
           ...(p.tags || []).map(t => `<span class="sk-badge">#${escapeHtml(t)}</span>`)
         ].filter(Boolean).join('');
-        const source = isSafeUrl(p.sourceUrl)
-          ? `<a class="sk-prompt-source" href="${escapeHtmlAttr(p.sourceUrl)}" target="_blank" rel="noopener noreferrer">来源 ↗</a>`
-          : '';
         return `
           <div class="sk-prompt" data-name="${escapeHtmlAttr(p.name)}">
             <div>
-              <div class="sk-prompt-title">${escapeHtml(p.displayName || p.name)}</div>
+              <a class="sk-prompt-title" href="#/p/${encodeURIComponent(p.name)}">${escapeHtml(p.displayName || p.name)}</a>
               ${badges ? `<div class="sk-badges sk-prompt-badges">${badges}</div>` : ''}
             </div>
             ${p.description ? `<div class="sk-prompt-desc">${escapeHtml(p.description)}</div>` : ''}
             <div class="sk-prompt-code">
               <div class="sk-prompt-bar">
                 <span class="sk-prompt-label">PROMPT</span>
-                <button type="button" class="sk-prompt-copy">复制</button>
+                <span class="sk-prompt-bar-actions">
+                  <button type="button" class="sk-prompt-copy" data-act="copy">复制</button>
+                  <button type="button" class="sk-prompt-copy" data-act="link">复制链接</button>
+                </span>
               </div>
               <pre class="sk-prompt-body">${escapeHtml(p.content)}</pre>
             </div>
             <div class="sk-prompt-foot">
-              <span>${source}</span>
+              <span>${promptSourceHtml(p)}</span>
               <button type="button" class="sk-prompt-toggle" style="display:none">展开 ▾</button>
             </div>
           </div>`;
@@ -1202,7 +1279,12 @@
           // 复制的是接口返回的原文，不是页面上的转义文本
           const prompt = allPrompts.find(p => p.name === card.dataset.name);
           if (!prompt) return;
-          card.querySelector('.sk-prompt-copy').addEventListener('click', () => copyText(prompt.content || ''));
+          // 复制的是接口返回的原文，不是页面上的转义文本
+          card.querySelectorAll('.sk-prompt-copy').forEach(btn => {
+            btn.addEventListener('click', () => btn.dataset.act === 'link'
+              ? copyText(promptPageUrl(prompt), '链接已复制')
+              : copyText(prompt.content || ''));
+          });
           const body = card.querySelector('.sk-prompt-body');
           const toggle = card.querySelector('.sk-prompt-toggle');
           // 只有正文被截断时才显示「展开」，并加底部渐隐
@@ -1215,6 +1297,117 @@
             });
           }
         });
+      }
+
+      // ---------- 单条提示词（独立视图 #/p/{name}） ----------
+      // 页面链接按当前页面的真实地址拼，主题页 slug 改了也跟着对；原文链接由插件提供，纯文本
+      function promptPageUrl(p) {
+        return location.origin + location.pathname + '#/p/' + encodeURIComponent(p.name);
+      }
+      function promptRawUrl(p) {
+        return location.origin + API_BASE + '/prompts/' + encodeURIComponent(p.name) + '/raw';
+      }
+
+      function promptLinkBoxHtml(p) {
+        const links = [
+          { label: '页面链接', url: promptPageUrl(p), hint: '打开是这条提示词的独立页面，适合分享给别人' },
+          { label: '原文链接', url: promptRawUrl(p), hint: '直接返回提示词纯文本（text/plain），可以丢给 AI 工具、curl 或脚本直接读取' }
+        ];
+        window._promptLinks = links;
+        return `
+          <div class="sk-install sk-prompt-links">
+            <div class="sk-install-head">
+              <span class="sk-install-title">LINK</span>
+              <div class="sk-install-tabs">
+                ${links.map((l, i) => `<button type="button" class="sk-install-tab ${i === 0 ? 'is-active' : ''}" data-link="${i}">${l.label}</button>`).join('')}
+              </div>
+            </div>
+            <div class="sk-install-body">
+              <code id="sk-prompt-link-url">${escapeHtml(links[0].url)}</code>
+              <button class="sk-btn is-small" type="button" id="sk-prompt-link-copy">复制</button>
+            </div>
+            <p class="sk-install-hint" id="sk-prompt-link-hint">${escapeHtml(links[0].hint)}</p>
+          </div>`;
+      }
+
+      function attachPromptDetailEvents(prompt) {
+        const copyBtn = document.querySelector('.sk-prompt.is-full .sk-prompt-copy');
+        if (copyBtn) copyBtn.addEventListener('click', () => copyText(prompt.content || ''));
+
+        const box = document.querySelector('.sk-prompt-links');
+        if (!box) return;
+        const urlEl = box.querySelector('#sk-prompt-link-url');
+        const hintEl = box.querySelector('#sk-prompt-link-hint');
+        box.querySelectorAll('.sk-install-tab').forEach(tab => {
+          tab.addEventListener('click', () => {
+            box.querySelectorAll('.sk-install-tab').forEach(t => t.classList.remove('is-active'));
+            tab.classList.add('is-active');
+            const link = (window._promptLinks || [])[parseInt(tab.dataset.link, 10)];
+            if (link && urlEl && hintEl) {
+              urlEl.textContent = link.url;
+              hintEl.textContent = link.hint;
+            }
+          });
+        });
+        box.querySelector('#sk-prompt-link-copy').addEventListener('click', () => {
+          copyText(urlEl.textContent, '链接已复制');
+        });
+      }
+
+      async function renderPromptDetail(name) {
+        updateContent('<div class="sk-loading"><div class="sk-spinner"></div><p>LOADING…</p></div>');
+        document.title = BASE_TITLE;
+        let prompt = null;
+        try {
+          const res = await fetch(API_BASE + '/prompts/' + encodeURIComponent(name));
+          // 未发布和不存在一样是 404
+          if (res.ok) prompt = await res.json();
+        } catch (e) {
+          prompt = null;
+        }
+        if (!prompt) {
+          updateContent(`
+            <button class="sk-back" onclick="navigateTo('/prompts', event)">← 返回提示词</button>
+            <div class="sk-empty"><p>提示词不存在或未发布</p></div>`);
+          return;
+        }
+
+        const title = prompt.displayName || prompt.name;
+        document.title = `${title} · 提示词 · ${SITE_NAME}`;
+        const badges = [
+          prompt.topic && prompt.topicName
+            ? `<a class="sk-badge is-cat" href="#/pt/${encodeURIComponent(prompt.topic)}">${prompt.topicIcon ? escapeHtml(prompt.topicIcon) + ' ' : ''}${escapeHtml(prompt.topicName)}</a>`
+            : '',
+          ...(prompt.tags || []).map(t => `<span class="sk-badge">#${escapeHtml(t)}</span>`)
+        ].filter(Boolean).join('');
+        const source = promptSourceHtml(prompt);
+        const sourceStat = promptSourceHtml(prompt, '', false);
+        const rawUrl = escapeHtmlAttr(promptRawUrl(prompt));
+        const charCount = Array.from(prompt.content || '').length;
+
+        updateContent(`
+          <button class="sk-back" onclick="navigateTo('/prompts', event)">← 返回提示词</button>
+          <div class="sk-detail-head">
+            <div class="sk-detail-title-row"><h2 class="sk-detail-title">${escapeHtml(title)}</h2></div>
+            ${badges ? `<div class="sk-badges" style="margin-bottom:12px;">${badges}</div>` : ''}
+            ${prompt.description ? `<p class="sk-detail-summary">${escapeHtml(prompt.description)}</p>` : ''}
+            ${sourceStat ? `<div class="sk-stats"><span>SOURCE · <strong>${sourceStat}</strong></span></div>` : ''}
+          </div>
+          <div class="sk-prompt is-full">
+            <div class="sk-prompt-code">
+              <div class="sk-prompt-bar">
+                <span class="sk-prompt-label">PROMPT · ${charCount} 字</span>
+                <button type="button" class="sk-prompt-copy">复制</button>
+              </div>
+              <pre class="sk-prompt-body">${escapeHtml(prompt.content)}</pre>
+            </div>
+            <div class="sk-prompt-foot">
+              <span>${source}</span>
+              <a class="sk-prompt-source" href="${rawUrl}" target="_blank" rel="noopener noreferrer">打开原文 ↗</a>
+            </div>
+          </div>
+          ${promptLinkBoxHtml(prompt)}`);
+        attachPromptDetailEvents(prompt);
       }
 
       // ---------- 详情 ----------
