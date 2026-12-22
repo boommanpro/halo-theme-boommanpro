@@ -219,6 +219,179 @@
         transition: color 0.2s;
       }
 
+      /* 列表头：标题 + 顶层切换 */
+      .sk-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      /* 顶层切换：技能 | 提示词 */
+      .sk-switch {
+        display: inline-flex;
+        border: 1px solid var(--line-strong);
+        margin-bottom: 12px;
+
+        .sk-switch-item {
+          font-family: var(--font-mono);
+          font-size: 12px;
+          letter-spacing: 0.1em;
+          color: var(--ink-3);
+          text-decoration: none;
+          padding: 6px 16px;
+          transition: color 0.2s, background 0.2s;
+
+          & + .sk-switch-item {
+            border-left: 1px solid var(--line-strong);
+          }
+
+          &:hover {
+            color: var(--ink);
+          }
+
+          &.is-active {
+            color: var(--accent-ink);
+            background: var(--accent-soft);
+          }
+        }
+      }
+
+      /* 提示词卡片 */
+      .sk-prompts {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+        gap: 16px;
+      }
+
+      .sk-prompt {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        padding: 18px 20px 14px;
+
+        &.is-expanded .sk-prompt-body {
+          max-height: none;
+        }
+      }
+
+      .sk-prompt-title {
+        font-family: var(--font-serif);
+        font-weight: 700;
+        font-size: 17px;
+        line-height: 1.45;
+        color: var(--ink);
+      }
+
+      .sk-prompt-badges {
+        margin-top: 8px;
+      }
+
+      .sk-prompt-desc {
+        font-size: 13.5px;
+        line-height: 1.7;
+        color: var(--ink-2);
+        white-space: pre-wrap;
+      }
+
+      .sk-prompt-code {
+        position: relative;
+        border: 1px solid var(--line-strong);
+      }
+
+      /* 收起时正文底部渐隐：overflow 是在内边距外缘裁剪的，底部内边距里会露出下一行的上半截 */
+      .sk-prompt.is-clamped:not(.is-expanded) .sk-prompt-code::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 36px;
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0), var(--card));
+        pointer-events: none;
+      }
+
+      .sk-prompt-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 7px 12px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .sk-prompt-label {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        color: var(--ink-3);
+      }
+
+      .sk-prompt-copy {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        letter-spacing: 0.08em;
+        color: var(--accent-ink);
+        background: none;
+        border: 1px solid var(--line-strong);
+        padding: 3px 12px;
+        cursor: pointer;
+        transition: background 0.2s;
+
+        &:hover {
+          background: var(--accent-soft);
+        }
+      }
+
+      .sk-prompt-body {
+        margin: 0;
+        padding: 12px 14px;
+        max-height: calc(1.65em * 6 + 24px); /* 默认收起约 6 行（含上下各 12px 内边距） */
+        overflow: hidden;
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+        line-height: 1.65;
+        white-space: pre-wrap;
+        word-break: break-word;
+        color: var(--ink);
+      }
+
+      .sk-prompt-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border-top: 1px solid var(--line);
+        padding-top: 10px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: var(--ink-3);
+      }
+
+      .sk-prompt-source {
+        color: var(--ink-3);
+        text-decoration: none;
+
+        &:hover {
+          color: var(--accent-ink);
+        }
+      }
+
+      .sk-prompt-toggle {
+        background: none;
+        border: 0;
+        padding: 0;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: var(--accent-ink);
+        cursor: pointer;
+      }
+
       /* 详情页 */
       .sk-back {
         display: inline-flex;
@@ -696,6 +869,10 @@
           grid-template-columns: 1fr;
         }
 
+        .sk-prompts {
+          grid-template-columns: 1fr;
+        }
+
         .sk-search {
           min-width: 0;
           width: 100%;
@@ -730,6 +907,10 @@
       let categories = [];
       let currentCategory = '';
       let currentSearch = '';
+      // 提示词数据：首次进入 #/prompts 时才加载，不拖慢技能列表首屏；null 表示尚未加载
+      let promptTopics = null;
+      let allPrompts = null;
+      let currentPromptTopic = '';
 
       function escapeHtml(str) {
         if (!str) return '';
@@ -813,6 +994,8 @@
         const cleanPath = path.replace(/\/+$/, '') || '/';
         if (cleanPath === '/') renderSkillList();
         else if (cleanPath.startsWith('/c/')) renderSkillList(decodeURIComponent(cleanPath.substring(3)));
+        else if (cleanPath === '/prompts') renderPromptList('');
+        else if (cleanPath.startsWith('/pt/')) renderPromptList(decodeURIComponent(cleanPath.substring(4)));
         else if (cleanPath.startsWith('/d/')) renderSkillDetail(decodeURIComponent(cleanPath.substring(3)));
         else renderSkillList();
       }
@@ -834,7 +1017,10 @@
         const catLabel = currentCategory ? (categories.find(c => c.name === currentCategory)?.displayName || currentCategory) : '';
 
         let html = `
-          <h2 class="sk-title">${escapeHtml(catLabel || '技能库')}</h2>
+          <div class="sk-head">
+            <h2 class="sk-title">${escapeHtml(catLabel || '技能库')}</h2>
+            ${renderTopSwitch('skills')}
+          </div>
           <p class="sk-sub">收录可复用的技能包 —— 文档、项目与演示站。</p>
           <div class="sk-toolbar">
             <div class="sk-cats">
@@ -908,6 +1094,127 @@
             window._skSearchTimer = setTimeout(() => renderSkillList(currentCategory), 200);
           });
         }
+      }
+
+      // ---------- 提示词 ----------
+      function renderTopSwitch(active) {
+        return `
+          <div class="sk-switch">
+            <a class="sk-switch-item ${active === 'skills' ? 'is-active' : ''}" href="#/">技能</a>
+            <a class="sk-switch-item ${active === 'prompts' ? 'is-active' : ''}" href="#/prompts">提示词</a>
+          </div>`;
+      }
+
+      async function ensurePromptsLoaded() {
+        if (promptTopics && allPrompts) return;
+        const [topicsData, promptsData] = await Promise.all([
+          fetch(API_BASE + '/prompt-topics').then(r => r.json()).catch(() => []),
+          fetch(API_BASE + '/prompts').then(r => r.json()).catch(() => [])
+        ]);
+        promptTopics = topicsData || [];
+        allPrompts = promptsData || [];
+      }
+
+      async function renderPromptList(topic) {
+        currentPromptTopic = topic || '';
+        updateContent('<div class="sk-empty"><p>LOADING…</p></div>');
+        await ensurePromptsLoaded();
+        let prompts = currentPromptTopic ? allPrompts.filter(p => p.topic === currentPromptTopic) : allPrompts;
+        const search = currentSearch.toLowerCase();
+        if (search) {
+          prompts = prompts.filter(p =>
+            (p.displayName && p.displayName.toLowerCase().includes(search)) ||
+            (p.content && p.content.toLowerCase().includes(search)) ||
+            (p.description && p.description.toLowerCase().includes(search)) ||
+            (p.topicName && p.topicName.toLowerCase().includes(search)) ||
+            (p.tags && p.tags.some(t => t.toLowerCase().includes(search)))
+          );
+        }
+
+        const topicLabel = currentPromptTopic
+          ? (promptTopics.find(t => t.name === currentPromptTopic)?.displayName || currentPromptTopic)
+          : '';
+
+        let html = `
+          <div class="sk-head">
+            <h2 class="sk-title">${escapeHtml(topicLabel || '提示词')}</h2>
+            ${renderTopSwitch('prompts')}
+          </div>
+          <p class="sk-sub">值得复用的提示词，按主题整理，一键复制。</p>
+          <div class="sk-toolbar">
+            <div class="sk-cats">
+              <a class="sk-cat ${currentPromptTopic ? '' : 'is-active'}" href="#/prompts">全部</a>
+              ${promptTopics.map(t => `<a class="sk-cat ${currentPromptTopic === t.name ? 'is-active' : ''}" href="#/pt/${encodeURIComponent(t.name)}">${t.icon ? escapeHtml(t.icon) + ' ' : ''}${escapeHtml(t.displayName || t.name)}</a>`).join('')}
+            </div>
+            <label class="sk-search"><span>⌕</span><input id="sk-search-input" type="text" placeholder="search…"></label>
+          </div>`;
+
+        if (!prompts.length) {
+          html += `<div class="sk-empty"><p>${search ? '没有匹配的提示词' : '暂无提示词'}</p></div>`;
+        } else {
+          html += '<div class="sk-prompts">' + prompts.map(renderPromptCard).join('') + '</div>';
+        }
+
+        updateContent(html);
+        attachPromptEvents();
+      }
+
+      function renderPromptCard(p) {
+        const badges = [
+          p.topicName ? `<span class="sk-badge is-cat">${escapeHtml(p.topicName)}</span>` : '',
+          ...(p.tags || []).map(t => `<span class="sk-badge">#${escapeHtml(t)}</span>`)
+        ].filter(Boolean).join('');
+        const source = isSafeUrl(p.sourceUrl)
+          ? `<a class="sk-prompt-source" href="${escapeHtmlAttr(p.sourceUrl)}" target="_blank" rel="noopener noreferrer">来源 ↗</a>`
+          : '';
+        return `
+          <div class="sk-prompt" data-name="${escapeHtmlAttr(p.name)}">
+            <div>
+              <div class="sk-prompt-title">${escapeHtml(p.displayName || p.name)}</div>
+              ${badges ? `<div class="sk-badges sk-prompt-badges">${badges}</div>` : ''}
+            </div>
+            ${p.description ? `<div class="sk-prompt-desc">${escapeHtml(p.description)}</div>` : ''}
+            <div class="sk-prompt-code">
+              <div class="sk-prompt-bar">
+                <span class="sk-prompt-label">PROMPT</span>
+                <button type="button" class="sk-prompt-copy">复制</button>
+              </div>
+              <pre class="sk-prompt-body">${escapeHtml(p.content)}</pre>
+            </div>
+            <div class="sk-prompt-foot">
+              <span>${source}</span>
+              <button type="button" class="sk-prompt-toggle" style="display:none">展开 ▾</button>
+            </div>
+          </div>`;
+      }
+
+      function attachPromptEvents() {
+        const searchInput = document.getElementById('sk-search-input');
+        if (searchInput) {
+          searchInput.value = currentSearch;
+          searchInput.addEventListener('input', (e) => {
+            currentSearch = e.target.value;
+            if (window._skSearchTimer) clearTimeout(window._skSearchTimer);
+            window._skSearchTimer = setTimeout(() => renderPromptList(currentPromptTopic), 200);
+          });
+        }
+        document.querySelectorAll('.sk-prompt').forEach(card => {
+          // 复制的是接口返回的原文，不是页面上的转义文本
+          const prompt = allPrompts.find(p => p.name === card.dataset.name);
+          if (!prompt) return;
+          card.querySelector('.sk-prompt-copy').addEventListener('click', () => copyText(prompt.content || ''));
+          const body = card.querySelector('.sk-prompt-body');
+          const toggle = card.querySelector('.sk-prompt-toggle');
+          // 只有正文被截断时才显示「展开」，并加底部渐隐
+          if (body && toggle && body.scrollHeight > body.clientHeight + 2) {
+            toggle.style.display = '';
+            card.classList.add('is-clamped');
+            toggle.addEventListener('click', () => {
+              const expanded = card.classList.toggle('is-expanded');
+              toggle.textContent = expanded ? '收起 ▴' : '展开 ▾';
+            });
+          }
+        });
       }
 
       // ---------- 详情 ----------
