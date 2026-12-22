@@ -8,6 +8,7 @@ import { initNavDrop } from './js/nav.js';
 import { initToc } from './js/toc.js';
 import { initHighlight } from './js/highlight.js';
 import { initSearch } from './js/search.js';
+import { initPicks } from './js/picks.js';
 
 // 3D 作者像：three.js 和模型都比较大，只有页面里真的有它（目前是首页的「关于」）才去加载
 function initAvatar() {
@@ -32,6 +33,7 @@ function boot() {
   initToc();
   initHighlight();
   initSearch();
+  initPicks();
   initAvatar();
 }
 

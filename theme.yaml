@@ -13,7 +13,7 @@ spec:
   repo: https://github.com/boommanpro/halo-theme-boommanpro.git
   settingName: "halo-theme-boommanpro-setting"
   configMapName: "halo-theme-boommanpro-configMap"
-  version: 1.6.0
+  version: 1.7.0
   require: ">=2.20.0"
   customTemplates:
     page:
@@ -26,3 +26,6 @@ spec:
       - name: life
         description: 生活刊（配图 + 日期的卡片网格）
         file: life.html
+      - name: picks
+        description: 拾贝（外部信息的收藏，链接卡片 + 标签筛选）
+        file: picks.html

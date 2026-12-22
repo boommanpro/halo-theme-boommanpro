@@ -1,7 +1,9 @@
 // 生活刊：按「配图 + 日期」展示的卡片网格
 // 挂在独立页面（life 模板）和生活分类的分类页上，卡片本身由 modules/life.html 渲染
+// 标题下的引言生活刊和拾贝（picks 模板）共用同一个版式
 
-.life-lede {
+.life-lede,
+.picks-lede {
   font-family: var(--font-serif);
   font-size: 18px;
   line-height: 1.8;
@@ -152,7 +154,8 @@
     gap: 36px;
   }
 
-  .life-lede {
+  .life-lede,
+  .picks-lede {
     font-size: 16px;
     margin-top: -14px;
   }

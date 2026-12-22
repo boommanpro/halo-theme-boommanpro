@@ -7,15 +7,15 @@
     content = ~{::scoped})}"
   xmlns:th="https://www.thymeleaf.org"
 >
-  <!-- 页面内容包进生活刊的公共作用域（见 modules/life.html 的 scope） -->
+  <!-- 页面内容包进分刊的公共作用域（见 modules/life.html 的 scope） -->
   <th:block th:fragment="scoped" th:replace="~{modules/life :: scope(~{::content})}" />
-  <!-- 这里只列技术刊的分类：生活分类本身不出现，篇数也不含生活刊的文章。
-       Halo 给的分类篇数包含该分类下的全部文章，这里减去其中属于生活刊的那几篇；减完为 0 的分类不列。 -->
+  <!-- 这里只列技术刊的分类：生活分类和拾贝分类本身不出现，篇数也不含生活刊、拾贝的文章。
+       Halo 给的分类篇数包含该分类下的全部文章，这里减去其中属于生活刊和拾贝的那几篇；减完为 0 的分类不列。 -->
   <th:block
     th:fragment="content"
     th:with="
       techCats = ${',' + #strings.arrayJoin(techPosts.![#strings.arrayJoin(#this.categories.![#this.metadata.name], ',')], ',') + ','},
-      shown = ${(categories ?: {}).?[!#root.lifeNames.contains(metadata.name) && #strings.contains(#root.techCats, ',' + metadata.name + ',')]}
+      shown = ${(categories ?: {}).?[!#root.lifeNames.contains(metadata.name) && !#root.picksNames.contains(metadata.name) && #strings.contains(#root.techCats, ',' + metadata.name + ',')]}
     "
   >
     <div class="container">
@@ -28,7 +28,10 @@
         <a
           class="term-row"
           th:each="category : ${shown}"
-          th:with="lifeCount = ${#lists.size(lifePosts.?[#this.categories.![#this.metadata.name].contains(#root.category.metadata.name)])}"
+          th:with="
+            lifeCount = ${#lists.size(lifePosts.?[#this.categories.![#this.metadata.name].contains(#root.category.metadata.name)])},
+            picksCount = ${#lists.size(picksPosts.?[#this.categories.![#this.metadata.name].contains(#root.category.metadata.name)])}
+          "
           th:href="${category.status.permalink}"
         >
           <span>
@@ -37,7 +40,7 @@
           </span>
           <span
             class="term-count"
-            th:text="${((category.status.visiblePostCount == null ? 0 : category.status.visiblePostCount) - lifeCount) + ' 篇'}"
+            th:text="${((category.status.visiblePostCount == null ? 0 : category.status.visiblePostCount) - lifeCount - picksCount) + ' 篇'}"
           ></span>
         </a>
       </div>

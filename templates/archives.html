@@ -7,8 +7,8 @@
     content = ~{::scoped})}"
   xmlns:th="https://www.thymeleaf.org"
 >
-  <!-- 归档只收录技术刊的文章：逐月筛掉生活刊的文章，年份与月份的篇数按筛完的算，空掉的月份和年份不显示 -->
-  <!-- 页面内容包进生活刊的公共作用域（见 modules/life.html 的 scope） -->
+  <!-- 归档只收录技术刊的文章：逐月筛掉生活刊和拾贝的文章，年份与月份的篇数按筛完的算，空掉的月份和年份不显示 -->
+  <!-- 页面内容包进分刊的公共作用域（见 modules/life.html 的 scope） -->
   <th:block th:fragment="scoped" th:replace="~{modules/life :: scope(~{::content})}" />
   <th:block th:fragment="content" th:with="years = ${postFinder.archives(1, 0).items ?: {}}">
     <div class="container">

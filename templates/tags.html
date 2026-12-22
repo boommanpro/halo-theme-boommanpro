@@ -7,11 +7,11 @@
     content = ~{::scoped})}"
   xmlns:th="https://www.thymeleaf.org"
 >
-  <!-- 页面内容包进生活刊的公共作用域（见 modules/life.html 的 scope） -->
+  <!-- 页面内容包进分刊的公共作用域（见 modules/life.html 的 scope） -->
   <th:block th:fragment="scoped" th:replace="~{modules/life :: scope(~{::content})}" />
-  <!-- 这里只列技术刊用到的标签，篇数就是点进去能看到的文章数。不用 Halo 记在标签上的篇数再减去生活刊的：
+  <!-- 这里只列技术刊用到的标签，篇数就是点进去能看到的文章数。不用 Halo 记在标签上的篇数再减去生活刊、拾贝的：
        那个数会偏大（比如删掉的文章还算在里面），和标签页实际列出的条数对不上，所以直接数技术刊里带这个标签的文章。
-       只被生活刊用到的标签不列。 -->
+       只被生活刊或拾贝用到的标签不列。 -->
   <th:block
     th:fragment="content"
     th:with="

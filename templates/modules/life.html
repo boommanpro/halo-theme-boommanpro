@@ -1,30 +1,40 @@
 <!DOCTYPE html>
 <html xmlns:th="https://www.thymeleaf.org">
-  <!-- ==================== 生活刊：公共作用域 ====================
-       站点分两刊：归入「生活」的分类（主题设置「生活刊 → 生活分类别名」）下的文章属于生活刊，
-       其余都属于技术刊。首页、归档、分类、标签、文章页和生活刊页面都把自己的 content 片段包进 scope，
+  <!-- ==================== 分刊：公共作用域 ====================
+       站点按「文章所属的分类」在服务端分成三刊：
+         技术刊  其余所有文章
+         生活刊  归入生活分类（主题设置「生活刊 → 生活分类别名」）的文章
+         拾贝    归入拾贝分类（主题设置「拾贝 → 拾贝分类别名」）的文章，用来收外部信息
+       首页、归档、分类、标签、文章页和生活刊、拾贝页面都把自己的 content 片段包进 scope，
        在里面可以直接用这些变量：
-         lifeCats   生活分类（CategoryVo 列表）
-         lifeNames  生活分类的 metadata.name 集合
+         lifeCats / lifeNames     生活分类（CategoryVo 列表）及其 metadata.name 集合
+         picksCats / picksNames   拾贝分类及其 metadata.name 集合
          allPosts   全部已发布文章（置顶在前，其余按时间倒序）
          lifePosts  生活刊文章
+         picksPosts 拾贝文章
          techPosts  技术刊文章
          isTech     判断「当前这一篇是不是技术文章」的表达式（一段字符串），用 __${isTech}__ 嵌进选择表达式
-       一篇文章的任一分类属于生活分类，它就是生活文章。
+       一篇文章的任一分类属于某一刊的分类，它就属于那一刊；同时属于生活分类和拾贝分类的，算生活刊。
        文章列表一次取 1000 篇：页大小填 0 时 Halo 也是按默认的 1000 篇处理，还会每次打一条告警。
        注意：Halo 的表达式环境里，选择表达式（.[...]）内部访问外层变量必须写 #root.，直接写变量名只会被当成
        当前遍历到的那个对象的属性（找不到就报错）。当前对象的字段写成 #this.，和真正的外层变量区分开。 -->
   <th:block
     th:fragment="scope(content)"
     th:with="
+      allCats = ${categoryFinder.listAll() ?: {}},
       lifeCfg = ${theme.config['life']},
       lifeSlugs = ${',' + #strings.replace(!#strings.isEmpty(lifeCfg?.category_slugs) ? lifeCfg.category_slugs : 'thoughts', ' ', '') + ','},
-      lifeCats = ${categoryFinder.listAll().?[#strings.contains(#root.lifeSlugs, ',' + spec.slug + ',')]},
+      lifeCats = ${allCats.?[#strings.contains(#root.lifeSlugs, ',' + spec.slug + ',')]},
       lifeNames = ${lifeCats.![metadata.name]},
+      picksCfg = ${theme.config['picks']},
+      picksSlugs = ${',' + #strings.replace(!#strings.isEmpty(picksCfg?.category_slugs) ? picksCfg.category_slugs : 'picks', ' ', '') + ','},
+      picksCats = ${allCats.?[#strings.contains(#root.picksSlugs, ',' + spec.slug + ',')]},
+      picksNames = ${picksCats.![metadata.name]},
       allPosts = ${postFinder.list(1, 1000).items ?: {}},
       lifePosts = ${allPosts.?[!#lists.isEmpty(#this.categories.?[#root.lifeNames.contains(#this.metadata.name)])]},
-      techPosts = ${allPosts.?[#lists.isEmpty(#this.categories.?[#root.lifeNames.contains(#this.metadata.name)])]},
-      isTech = ${'#lists.isEmpty(#this.categories.?[#root.lifeNames.contains(#this.metadata.name)])'}
+      picksPosts = ${allPosts.?[#lists.isEmpty(#this.categories.?[#root.lifeNames.contains(#this.metadata.name)]) && !#lists.isEmpty(#this.categories.?[#root.picksNames.contains(#this.metadata.name)])]},
+      techPosts = ${allPosts.?[#lists.isEmpty(#this.categories.?[#root.lifeNames.contains(#this.metadata.name) or #root.picksNames.contains(#this.metadata.name)])]},
+      isTech = ${'#lists.isEmpty(#this.categories.?[#root.lifeNames.contains(#this.metadata.name) or #root.picksNames.contains(#this.metadata.name)])'}
     "
   >
     <th:block th:replace="${content}" />

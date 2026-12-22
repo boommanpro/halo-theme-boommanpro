@@ -7,15 +7,16 @@
     content = ~{::scoped})}"
   xmlns:th="https://www.thymeleaf.org"
 >
-  <!-- 页面内容包进生活刊的公共作用域（见 modules/life.html 的 scope） -->
+  <!-- 页面内容包进分刊的公共作用域（见 modules/life.html 的 scope） -->
   <th:block th:fragment="scoped" th:replace="~{modules/life :: scope(~{::content})}" />
-  <!-- 上下篇与相关阅读只在同一刊里找：技术文章在技术刊里找上一篇 / 下一篇，生活文章在生活刊里找。
+  <!-- 上下篇与相关阅读只在同一刊里找：技术文章在技术刊里找上一篇 / 下一篇，生活文章在生活刊里找，拾贝在拾贝里找。
        siblings 是这一刊的全部文章（置顶在前，其余按时间倒序），列表里排在当前这篇后面的是更早的一篇。 -->
   <th:block
     th:fragment="content"
     th:with="
       isLifePost = ${!#lists.isEmpty(post.categories.?[#root.lifeNames.contains(#this.metadata.name)])},
-      siblings = ${isLifePost ? lifePosts : techPosts},
+      isPickPost = ${!isLifePost and !#lists.isEmpty(post.categories.?[#root.picksNames.contains(#this.metadata.name)])},
+      siblings = ${isLifePost ? lifePosts : (isPickPost ? picksPosts : techPosts)},
       siblingNames = ${siblings.![#this.metadata.name]},
       position = ${siblingNames.indexOf(post.metadata.name)},
       older = ${position >= 0 && position + 1 < #lists.size(siblings) ? siblings[position + 1] : null},
@@ -43,7 +44,11 @@
               <span th:text="${#dates.format(post.spec.publishTime, 'yyyy-MM-dd')}"></span>
             </p>
             <h1 class="post-title" th:text="${post.spec.title}"></h1>
-            <p class="post-excerpt" th:if="${!#strings.isEmpty(post.status.excerpt)}" th:text="${post.status.excerpt}"></p>
+            <!-- 拾贝条目：摘要是心得，里面夹着的链接不重复显示，改为单独给一行原文地址（见下面的 picksHead） -->
+            <th:block th:if="${isPickPost}">
+              <th:block th:replace="~{modules/picks :: linked(${post}, ~{::picksHead})}" />
+            </th:block>
+            <p class="post-excerpt" th:if="${!isPickPost and !#strings.isEmpty(post.status.excerpt)}" th:text="${post.status.excerpt}"></p>
             <div class="post-meta">
               <span th:if="${post.owner != null}">作者 · [[${post.owner.displayName}]]</span>
               <span th:if="${post.spec.pinned}">置顶</span>
@@ -126,5 +131,13 @@
         </details>
       </div>
     </div>
+  </th:block>
+
+  <!-- 拾贝条目的标题区：由 modules/picks.html 的 linked 调用，心得（noteText）、原文地址（link）和来源域名（host）来自它 -->
+  <th:block th:fragment="picksHead">
+    <p class="post-excerpt" th:if="${!#strings.isEmpty(noteText)}" th:text="${noteText}"></p>
+    <p class="post-source" th:if="${link != null}">
+      原文地址：<a th:href="${link}" target="_blank" rel="noopener"><span th:text="${host}"></span><span class="arr" aria-hidden="true">↗</span></a>
+    </p>
   </th:block>
 </html>

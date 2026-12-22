@@ -7,13 +7,17 @@
     content = ~{::scoped})}"
   xmlns:th="https://www.thymeleaf.org"
 >
-  <!-- 页面内容包进生活刊的公共作用域（见 modules/life.html 的 scope） -->
+  <!-- 页面内容包进分刊的公共作用域（见 modules/life.html 的 scope） -->
   <th:block th:fragment="scoped" th:replace="~{modules/life :: scope(~{::content})}" />
   <th:block
     th:fragment="content"
     th:with="
       items = ${(postFinder.listByTag(1, 0, tag.metadata.name).items ?: {}).?[__${isTech}__]},
-      lifeCount = ${#lists.size(lifePosts.?[#this.tags.![#this.metadata.name].contains(#root.tag.metadata.name)])}
+      lifeCount = ${#lists.size(lifePosts.?[#this.tags.![#this.metadata.name].contains(#root.tag.metadata.name)])},
+      picksCount = ${#lists.size(picksPosts.?[#this.tags.![#this.metadata.name].contains(#root.tag.metadata.name)])},
+      pages = ${singlePageFinder.list(1, 200).items ?: {}},
+      lifeUrl = ${#strings.arrayJoin(pages.?[spec.template == 'life'].![status.permalink], '')},
+      picksUrl = ${#strings.arrayJoin(pages.?[spec.template == 'picks'].![status.permalink], '')}
     "
   >
     <div class="container">
@@ -38,16 +42,20 @@
         </a>
       </div>
 
-      <!-- 标签页不再列生活刊的文章；这个标签下的文章都在生活刊时，指一下去哪儿看 -->
-      <p class="empty-note" th:if="${#lists.isEmpty(items) and lifeCount == 0}">这个标签下还没有文章。</p>
-      <th:block th:if="${#lists.isEmpty(items) and lifeCount > 0}">
-        <th:block th:with="lifeUrl = ${#strings.arrayJoin(singlePageFinder.list(1, 0).items.?[spec.template == 'life'].![status.permalink], '')}">
-          <p class="empty-note" th:unless="${#strings.isEmpty(lifeUrl)}">
-            这个标签下的 <span th:text="${lifeCount}"></span> 篇文章都在生活刊里。
-            <a th:href="${lifeUrl}">去生活刊 →</a>
-          </p>
-          <p class="empty-note" th:if="${#strings.isEmpty(lifeUrl)}">这个标签下只有生活刊的文章。</p>
-        </th:block>
+      <!-- 标签页不列生活刊和拾贝的文章；这个标签下没有技术文章时，说明那几篇去了哪儿 -->
+      <p class="empty-note" th:if="${#lists.isEmpty(items) and lifeCount == 0 and picksCount == 0}">这个标签下还没有文章。</p>
+      <th:block th:if="${#lists.isEmpty(items)}">
+        <!-- 只有一刊时说「都在」，生活刊和拾贝各有一部分时两句话并列，说「在」 -->
+        <p class="empty-note" th:if="${lifeCount > 0 and !#strings.isEmpty(lifeUrl)}">
+          这个标签下的 <span th:text="${lifeCount}"></span> <th:block th:text="${picksCount > 0 ? '篇文章在' : '篇文章都在'}"></th:block>生活刊里。
+          <a th:href="${lifeUrl}">去生活刊 →</a>
+        </p>
+        <p class="empty-note" th:if="${lifeCount > 0 and #strings.isEmpty(lifeUrl)}">这个标签下只有生活刊的文章。</p>
+        <p class="empty-note" th:if="${picksCount > 0 and !#strings.isEmpty(picksUrl)}">
+          这个标签下的 <span th:text="${picksCount}"></span> 篇文章在拾贝里。
+          <a th:href="${picksUrl}">去拾贝 →</a>
+        </p>
+        <p class="empty-note" th:if="${picksCount > 0 and #strings.isEmpty(picksUrl)}">这个标签下只有拾贝的文章。</p>
       </th:block>
     </div>
   </th:block>

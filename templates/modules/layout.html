@@ -91,11 +91,21 @@
              不依赖脚本纠正，无 JS 与首帧时高亮也是对的。
              菜单项指向的文章 / 页面 / 分类被删除，或者刚新建还没解析完时，status.href 是空的：
              这时退回它自己填的地址，连地址也没有就不渲染这一项——模板里任何一处表达式报错，
-             Halo 返回的都是 200 + 半截页面。 -->
+             Halo 返回的都是 200 + 半截页面。
+             生活刊 / 拾贝的文章地址也是 /post/…，按路径会亮「文章」：文章页上再看这篇属于哪一刊，
+             属于生活刊或拾贝、并且那一刊的页面在菜单里时，改为亮那一刊。 -->
         <th:block
           th:with="menu = ${menuFinder.getPrimary()},
                    archivePrefix = ${#strings.isEmpty(theme.config.global.archive_prefix) ? '/archives' : theme.config.global.archive_prefix},
-                   reqPath = ${#strings.replace(#ctx.getExchange().getRequest().getPathWithinApplication(), '//', '/')}"
+                   reqPath = ${#strings.replace(#ctx.getExchange().getRequest().getPathWithinApplication(), '//', '/')},
+                   lifeSlugs = ${',' + #strings.replace(!#strings.isEmpty(theme.config['life']?.category_slugs) ? theme.config['life'].category_slugs : 'thoughts', ' ', '') + ','},
+                   picksSlugs = ${',' + #strings.replace(!#strings.isEmpty(theme.config['picks']?.category_slugs) ? theme.config['picks'].category_slugs : 'picks', ' ', '') + ','},
+                   editionPages = ${(singlePageFinder.list(1, 200).items ?: {}).?[!#strings.isEmpty(spec.template)]},
+                   lifeUrl = ${#strings.arrayJoin(editionPages.?[spec.template == 'life'].![status.permalink], '')},
+                   picksUrl = ${#strings.arrayJoin(editionPages.?[spec.template == 'picks'].![status.permalink], '')},
+                   postLife = ${type == 'article' && !#lists.isEmpty(post.categories.?[#strings.contains(#root.lifeSlugs, ',' + spec.slug + ',')])},
+                   postPick = ${type == 'article' && !postLife && !#lists.isEmpty(post.categories.?[#strings.contains(#root.picksSlugs, ',' + spec.slug + ',')])},
+                   editionUrl = ${postLife ? lifeUrl : (postPick ? picksUrl : '')}"
         >
           <th:block th:if="${menu != null}">
             <div
@@ -104,16 +114,17 @@
               th:with="rawHref = ${!#strings.isEmpty(item.status?.href) ? item.status.href : item.spec?.href},
                        href = ${#strings.isEmpty(rawHref) ? null : (#strings.length(rawHref) > 1 && #strings.endsWith(rawHref, '/') ? #strings.substring(rawHref, 0, #strings.length(rawHref) - 1) : rawHref)},
                        hasDrop = ${item.children != null && !#lists.isEmpty(item.children)},
-                       hit = ${!#strings.isEmpty(href) && #strings.startsWith(href, '/') && (#strings.equals(href, '/') ? #strings.equals(reqPath, '/') : #strings.startsWith(reqPath + '/', href + '/'))},
+                       hit = ${!#strings.isEmpty(href) && #strings.startsWith(href, '/') && (#strings.equals(href, '/') ? #strings.equals(reqPath, '/') : #strings.startsWith(reqPath + '/', href + '/')) && (#strings.isEmpty(editionUrl) || !#strings.equals(href, archivePrefix))},
+                       editionHit = ${!#strings.isEmpty(editionUrl) && #strings.equals(editionUrl, href)},
                        childHit = ${hasDrop && !#lists.isEmpty(item.children.?[status.href != null && !#strings.equals(status.href, '/') && (#root.reqPath + '/').startsWith(((status.href.length() > 1 and status.href.endsWith('/')) ? status.href.substring(0, status.href.length() - 1) : status.href) + '/')])}"
             >
               <a
                 class="nav-link"
                 th:if="${!#strings.isEmpty(href)}"
-                th:classappend="${hit || childHit ? 'is-active' : ''}"
+                th:classappend="${hit || childHit || editionHit ? 'is-active' : ''}"
                 th:href="${href}"
                 th:attr="target=${item.spec.target != null && item.spec.target.value == '_blank'} ? '_blank' : null, rel=${item.spec.target != null && item.spec.target.value == '_blank'} ? 'noopener' : null, aria-haspopup=${hasDrop} ? 'true' : null, aria-expanded=${hasDrop} ? 'false' : null"
-                th:aria-current="${hit ? 'page' : null}"
+                th:aria-current="${hit || editionHit ? 'page' : null}"
               >
                 <span class="n" th:if="${item.metadata.annotations != null && item.metadata.annotations['icon'] != null}" th:text="${item.metadata.annotations['icon']}"></span><span th:text="${item.displayName}"></span><span class="caret" th:if="${hasDrop}" aria-hidden="true">▾</span>
               </a>

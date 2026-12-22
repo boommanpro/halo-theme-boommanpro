@@ -7,15 +7,20 @@
     content = ~{::scoped})}"
   xmlns:th="https://www.thymeleaf.org"
 >
-  <!-- 页面内容包进生活刊的公共作用域（见 modules/life.html 的 scope） -->
+  <!-- 页面内容包进分刊的公共作用域（见 modules/life.html 的 scope） -->
   <th:block th:fragment="scoped" th:replace="~{modules/life :: scope(~{::content})}" />
-  <!-- 技术分类只列技术刊的文章；生活分类的页面换成生活刊的卡片网格（与「生活」页面同一个版式） -->
+  <!-- 技术分类只列技术刊的文章；生活分类的页面换成生活刊的卡片网格（与「生活」页面同一个版式），
+       拾贝分类的页面换成拾贝的链接卡片（与「拾贝」页面同一个版式） -->
   <th:block
     th:fragment="content"
     th:with="
       isLife = ${lifeNames.contains(category.metadata.name)},
+      isPick = ${!isLife and picksNames.contains(category.metadata.name)},
       items = ${postFinder.listByCategory(1, 0, category.metadata.name).items ?: {}},
-      techItems = ${items.?[__${isTech}__]}
+      techItems = ${items.?[__${isTech}__]},
+      pages = ${singlePageFinder.list(1, 200).items ?: {}},
+      lifeUrl = ${#strings.arrayJoin(pages.?[spec.template == 'life'].![status.permalink], '')},
+      picksUrl = ${#strings.arrayJoin(pages.?[spec.template == 'picks'].![status.permalink], '')}
     "
   >
     <div class="container">
@@ -23,8 +28,9 @@
         <h1 class="page-title" th:text="${category.spec.displayName}"></h1>
         <p class="page-desc">
           <span th:if="${!#strings.isEmpty(category.spec.description)}" th:text="${category.spec.description} + ' · '"></span>共
-          <!-- 文章全被收进生活刊的分类，篇数照实写这个分类的总数，下面会说明它们去了哪儿 -->
-          <span th:text="${#lists.size(isLife or #lists.isEmpty(techItems) ? items : techItems)}"></span> 篇文章
+          <!-- 文章全被收进生活刊或拾贝的分类，篇数照实写这个分类的总数，下面会说明它们去了哪儿 -->
+          <span th:text="${#lists.size(isLife or isPick or #lists.isEmpty(techItems) ? items : techItems)}"></span>
+          <span th:text="${isPick ? ' 条收藏' : ' 篇文章'}"></span>
         </p>
       </div>
 
@@ -34,7 +40,13 @@
         <p class="empty-note" th:if="${#lists.isEmpty(items)}">这个分类下还没有文章。</p>
       </th:block>
 
-      <th:block th:unless="${isLife}">
+      <th:block th:if="${isPick}">
+        <p class="picks-lede" th:if="${!#strings.isEmpty(theme.config['picks']?.intro)}" th:text="${theme.config['picks'].intro}"></p>
+        <th:block th:replace="~{modules/picks :: collection(${items})}" />
+        <p class="empty-note" th:if="${#lists.isEmpty(items)}">这个分类下还没有收藏。</p>
+      </th:block>
+
+      <th:block th:unless="${isLife or isPick}">
         <div class="article-list" th:if="${!#lists.isEmpty(techItems)}">
           <a class="article-row" th:each="post, iter : ${techItems}" th:href="${post.status.permalink}">
             <span class="row-no" th:text="${#numbers.formatInteger(iter.count, 2)}"></span>
@@ -50,14 +62,19 @@
             <span class="row-arrow" aria-hidden="true">→</span>
           </a>
         </div>
-        <!-- 分类下的文章因为同时属于生活分类而被收进生活刊时，这个页面是空的，指一下去哪儿看 -->
-        <th:block th:if="${#lists.isEmpty(techItems) and !#lists.isEmpty(items)}">
-          <th:block th:with="lifeUrl = ${#strings.arrayJoin(singlePageFinder.list(1, 0).items.?[spec.template == 'life'].![status.permalink], '')}">
-            <p class="empty-note">
-              <span th:text="${category.spec.displayName}"></span>下的文章都在生活刊里。
-              <a th:href="${lifeUrl}" th:unless="${#strings.isEmpty(lifeUrl)}">去生活刊 →</a>
-            </p>
-          </th:block>
+        <!-- 分类下的文章因为同时属于生活分类或拾贝分类而被收走时，这个页面是空的，指一下去哪儿看 -->
+        <th:block
+          th:if="${#lists.isEmpty(techItems) and !#lists.isEmpty(items)}"
+          th:with="
+            toLife = ${!#lists.isEmpty(items.?[!#lists.isEmpty(#this.categories.?[#root.lifeNames.contains(#this.metadata.name)])])},
+            toPicks = ${!#lists.isEmpty(items.?[#lists.isEmpty(#this.categories.?[#root.lifeNames.contains(#this.metadata.name)]) && !#lists.isEmpty(#this.categories.?[#root.picksNames.contains(#this.metadata.name)])])}
+          "
+        >
+          <p class="empty-note">
+            <span th:text="${category.spec.displayName}"></span>下的文章都在<th:block th:if="${toLife}">生活刊</th:block><th:block th:if="${toLife and toPicks}">或</th:block><th:block th:if="${toPicks}">拾贝</th:block>里。
+            <a th:href="${lifeUrl}" th:if="${toLife and !#strings.isEmpty(lifeUrl)}">去生活刊 →</a>
+            <a th:href="${picksUrl}" th:if="${toPicks and !#strings.isEmpty(picksUrl)}">去拾贝 →</a>
+          </p>
         </th:block>
         <p class="empty-note" th:if="${#lists.isEmpty(items)}">这个分类下还没有文章。</p>
       </th:block>

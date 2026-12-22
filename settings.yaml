@@ -407,6 +407,21 @@ spec:
               value: false
           help: 卡片的配图依次取文章封面、正文里的第一张图；都取不到时显示「日期卡」。关闭后只认封面
 
+    - group: picks
+      label: 拾贝
+      formSchema:
+        - $formkit: text
+          name: category_slugs
+          label: 拾贝分类别名
+          value: "picks"
+          help: 归入拾贝的分类别名，多个用英文逗号分隔（别名可在「文章 → 分类」里查看）。这些分类下的文章不进首页、归档、分类和标签的列表与统计，只在拾贝页面里按「链接卡片 + 标签筛选」展示；留空则不启用拾贝
+        - $formkit: textarea
+          name: intro
+          label: 拾贝引言
+          value: "从各处捡回来的文章、工具和论文——读过的记一句心得，方便回头再翻。"
+          rows: 2
+          help: 拾贝页面标题下面的一段说明；留空则显示「拾贝」页面自己的摘要
+
     - group: post
       label: 文章
       formSchema:

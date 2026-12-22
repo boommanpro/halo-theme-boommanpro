@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org">
+  <!-- ==================== 拾贝：筛选条 + 链接卡片 ====================
+       拾贝用来收外部信息，每一条收藏是一篇文章（在拾贝分类下，见 modules/life.html 的 scope）。
+       卡片 = 来源 + 日期 + 标题 + 一句心得 + 标签 + 原文链接：
+         心得   文章摘要（没写摘要时用 Halo 自动生成的）
+         原文   摘要里的第一个链接；摘要里没有，再读正文里的第一个链接（正文只在这种文章上读一次）
+         来源   原文地址的域名，没有链接时记作「笔记」
+       按标签筛选和「随机回顾一条」靠脚本（src/js/picks.js）：筛选条只在脚本可用时显示，没有脚本时全部卡片照常排列。 -->
+  <div th:fragment="collection(posts)" class="picks" data-picks th:with="allTags = ${tagFinder.listAll() ?: {}}">
+    <div class="picks-toolbar" data-picks-toolbar hidden>
+      <!-- 标签的顺序和后台「文章 → 标签」里的排序一致，只列拾贝里用到的 -->
+      <div class="picks-filter" role="group" aria-label="按标签筛选">
+        <span class="picks-chip" data-filter="" aria-pressed="true">全部 <span class="cnt" th:text="${#lists.size(posts)}"></span></span>
+        <th:block th:each="tag : ${allTags}" th:with="n = ${#lists.size(posts.?[#this.tags.![#this.metadata.name].contains(#root.tag.metadata.name)])}">
+          <span class="picks-chip" th:if="${n > 0}" th:attr="data-filter=${tag.metadata.name}" aria-pressed="false">
+            <span th:text="${tag.spec.displayName}"></span> <span class="cnt" th:text="${n}"></span>
+          </span>
+        </th:block>
+      </div>
+      <button type="button" class="picks-random" data-picks-random th:if="${#lists.size(posts) > 1}">随机回顾一条</button>
+    </div>
+    <!-- 读屏软件用：筛选之后报一下显示了几条 -->
+    <p class="sr-only" data-picks-live aria-live="polite"></p>
+    <div class="picks-grid">
+      <th:block th:each="post : ${posts}">
+        <th:block th:replace="~{modules/picks :: linked(${post}, ~{::card})}" />
+      </th:block>
+    </div>
+  </div>
+
+  <!-- ==================== 拾贝：取原文地址 ====================
+       从摘要（没有再从正文）里取出第一个 http(s) 链接，再交给 inner 去画。inner 里可以直接用这几个变量：
+         link      原文地址，没有链接时为空
+         host      原文地址的域名（去掉了 www.）
+         noteText  心得，已经去掉里面夹杂的链接
+       正则里的字符类是链接的终点：空白、引号、括号、各种中文标点；$1 是取到的那一段。
+       模板属性里不能出现字面双引号，所以引号写成 \x22；& 也用字符编码拼出来，免得被当成 HTML 实体。
+       属性里的反斜杠不会被打折（\\s 到了正则引擎还是两个反斜杠，意思变成「反斜杠或字母 s」），转义只写一个。
+       正文的链接里 & 存成了 &amp;，要还原，否则再转义一次链接就坏了。
+       每一步换一个变量名：同一个 th:with 里给同一个名字赋两次值不可靠。 -->
+  <th:block
+    th:fragment="linked(post, inner)"
+    th:with="
+      urlPart = ${'https?://[^\s<>\x22()（）「」『』【】《》“”‘’，。；、！？：…]+'},
+      regex = ${'(?s)^.*?(' + urlPart + ').*$'},
+      note = ${!#strings.isEmpty(post.spec.excerpt?.raw) ? post.spec.excerpt.raw : (post.status.excerpt ?: '')},
+      fromNote = ${note.replaceAll(regex, '$1')},
+      body = ${#strings.startsWith(fromNote, 'http') ? null : postFinder.content(post.metadata.name)?.content},
+      found = ${#strings.startsWith(fromNote, 'http') ? fromNote : (body ?: '').replaceAll(regex, '$1')},
+      amp = ${T(java.lang.Character).toString(38) + 'amp;'},
+      bare = ${T(java.lang.Character).toString(38)},
+      fixed = ${#strings.replace(found, amp, bare)},
+      link = ${#strings.startsWith(fixed, 'http') ? (#strings.endsWith(fixed, '.') ? #strings.substring(fixed, 0, #strings.length(fixed) - 1) : fixed) : null},
+      domain = ${link == null ? null : link.toLowerCase().replaceAll('^https?://([^/?#]+).*$', '$1')},
+      host = ${domain == null || !#strings.startsWith(domain, 'www.') ? domain : #strings.substring(domain, 4)},
+      noteText = ${note.replaceAll(urlPart, ' ').replaceAll('\s+', ' ').replaceAll('^[，。；、！？：…—\-\s]+', '').trim()}
+    "
+  >
+    <th:block th:replace="${inner}" />
+  </th:block>
+
+  <!-- ==================== 拾贝：一张卡片 ====================
+       由 linked 调用，post / link / host / noteText 来自它的 th:with。
+       标题链到自己的那篇文章（心得和笔记），右下角的「原文」链到外部地址。
+       data-tags 是这篇文章的标签名（metadata.name，和筛选条上的 data-filter 对应），脚本按它筛选。 -->
+  <article th:fragment="card" class="picks-card" th:attr="data-tags=${#strings.arrayJoin((post.tags ?: {}).![#this.metadata.name], ',')}">
+    <div class="picks-meta">
+      <span class="picks-source" th:classappend="${host == null ? ' is-note' : ''}" th:text="${host != null ? host : '笔记'}"></span>
+      <time th:datetime="${#dates.format(post.spec.publishTime, 'yyyy-MM-dd')}" th:text="${#dates.format(post.spec.publishTime, 'yyyy-MM-dd')}"></time>
+    </div>
+    <h3 class="picks-title">
+      <a th:href="${post.status.permalink}" th:text="${post.spec.title}"></a>
+    </h3>
+    <p class="picks-note" th:if="${!#strings.isEmpty(noteText)}" th:text="${noteText}"></p>
+    <!-- 底栏放标签和「原文」；两样都没有的收藏不出底栏 -->
+    <div class="picks-foot" th:if="${link != null or (post.tags != null and !#lists.isEmpty(post.tags))}">
+      <div class="picks-tags" th:if="${post.tags != null && !#lists.isEmpty(post.tags)}">
+        <span class="picks-tag" th:each="tag : ${post.tags}" th:attr="data-filter=${tag.metadata.name}" th:text="${'#' + tag.spec.displayName}"></span>
+      </div>
+      <a class="picks-link" th:if="${link != null}" th:href="${link}" target="_blank" rel="noopener">原文<span class="arr" aria-hidden="true">↗</span></a>
+    </div>
+  </article>
+</html>

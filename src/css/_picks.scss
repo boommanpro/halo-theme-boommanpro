@@ -1,0 +1,315 @@
+// 拾贝：外部信息的收藏——链接卡片 + 标签筛选
+// 挂在独立页面（picks 模板）和拾贝分类的分类页上，卡片由 modules/picks.html 渲染，筛选靠 src/js/picks.js
+
+.picks-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: clamp(24px, 3.4vw, 36px);
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+// 没有脚本时筛选条整个不显示（模板里带 hidden；.picks-toolbar 自己设了 display，要把 hidden 补回来）
+.picks-toolbar[hidden] {
+  display: none;
+}
+
+.picks-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+// 标签胶囊：名称 + 条数，选中的用朱砂描边
+.picks-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink-2);
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.5;
+  user-select: none;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+
+  .cnt {
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: 11px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  &[aria-pressed="true"] {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    background: var(--accent-soft);
+  }
+}
+
+.picks-random {
+  appearance: none;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+
+  &:hover {
+    background: var(--ink);
+    color: var(--bg);
+  }
+}
+
+.picks-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+// 大屏适配：卡片随容器加宽增加列数
+@media (min-width: 1600px) {
+  .picks-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+// 手机上单列：两列时每张卡片只有 170px 宽，心得放不下几行
+@media (max-width: 720px) {
+  .picks-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+
+.picks-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 24px 16px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+  // 「随机回顾」滚过来时给粘滞导航让出位置
+  scroll-margin-top: 90px;
+
+  &:hover {
+    border-color: var(--line-strong);
+    transform: translateY(-3px);
+  }
+
+  // 随机回顾抽到的那一张
+  &.is-picked {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+}
+
+// 筛选后被隐藏的卡片（卡片自己设了 display，要把 hidden 补回来）
+.picks-card[hidden] {
+  display: none;
+}
+
+.picks-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+// 来源：原文的域名，前面一枚小箭头表示指向站外；没有链接的收藏记作「笔记」
+.picks-source {
+  color: var(--accent-ink);
+  max-width: 72%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &::before {
+    content: "↗ ";
+    color: var(--accent);
+  }
+
+  // 没有外部链接的收藏记作「笔记」：不是链接，就不带箭头，颜色也淡一些
+  &.is-note {
+    color: var(--ink-3);
+
+    &::before {
+      content: none;
+    }
+  }
+}
+
+.picks-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ink);
+  // 标题最多两行：过长的省略
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  a:hover {
+    color: var(--accent-ink);
+  }
+}
+
+// 心得：最多三行
+.picks-note {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: var(--ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+// 卡片底栏：左边标签，右边「原文」，始终贴着卡片底边
+.picks-foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.picks-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.picks-tag {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+
+  // 有脚本时它才是按钮（脚本会给它加上 role）
+  &[role="button"] {
+    cursor: pointer;
+  }
+
+  &:hover,
+  &[aria-pressed="true"] {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  &[aria-pressed="true"] {
+    background: var(--accent-soft);
+  }
+}
+
+.picks-link {
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  white-space: nowrap;
+
+  .arr {
+    display: inline-block;
+    transition: transform 0.2s ease;
+  }
+
+  &:hover .arr {
+    transform: translate(2px, -2px);
+  }
+}
+
+// 键盘焦点统一用朱砂描边
+.picks-chip,
+.picks-tag,
+.picks-random {
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+// 文章页：拾贝条目标题下面的原文地址（见 post.html 的 picksHead）
+.post-source {
+  margin: -14px 0 24px;
+  font-size: 14px;
+  color: var(--ink-2);
+
+  a {
+    color: var(--accent-ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--accent-ring);
+    transition: border-color 0.2s ease;
+
+    &:hover {
+      border-bottom-color: var(--accent);
+    }
+  }
+
+  .arr {
+    display: inline-block;
+    margin-left: 2px;
+    transition: transform 0.2s ease;
+  }
+
+  a:hover .arr {
+    transform: translate(2px, -2px);
+  }
+}
+
+@media (max-width: 720px) {
+  .picks-toolbar {
+    padding-bottom: 14px;
+  }
+
+  .picks-card {
+    padding: 18px 18px 14px;
+    gap: 10px;
+  }
+
+  .picks-title {
+    font-size: 17px;
+  }
+
+  .picks-note {
+    font-size: 14px;
+  }
+}

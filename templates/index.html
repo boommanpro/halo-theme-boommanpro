@@ -7,10 +7,10 @@
     content = ~{::scoped})}"
   xmlns:th="https://www.thymeleaf.org"
 >
-  <!-- 页面内容包进生活刊的公共作用域（见 modules/life.html 的 scope） -->
+  <!-- 页面内容包进分刊的公共作用域（见 modules/life.html 的 scope） -->
   <th:block th:fragment="scoped" th:replace="~{modules/life :: scope(~{::content})}" />
   <th:block th:fragment="content">
-    <!-- 首页只出现技术刊的文章（生活刊的文章在生活刊页面，见 modules/life.html）。
+    <!-- 首页只出现技术刊的文章（生活刊的文章在生活刊页面，拾贝的收藏在拾贝页面，见 modules/life.html）。
          从技术刊里取 11 篇而不是 10 篇：第 1 篇用作下面的「封面故事」，文章索引从第 2 篇起显示满 10 行 -->
     <th:block
       th:with="recentPosts = ${techPosts},
@@ -67,7 +67,7 @@
           </div>
 
           <!-- 服务端直接渲染真实数字：原实现为占位符 00 + JS 滚动，首屏会有闪跳且爬虫读到 00。
-               勾选「实时统计」的项（旧配置里名为「写作存档」的项）现算技术刊的文章数，不含生活刊，避免配置数字过期。 -->
+               勾选「实时统计」的项（旧配置里名为「写作存档」的项）现算技术刊的文章数，不含生活刊和拾贝，避免配置数字过期。 -->
           <div class="hero-stats" data-reveal style="--d:.15s" th:if="${theme.config.hero.stats != null}">
             <div class="stat" th:each="s : ${theme.config.hero.stats}">
               <div class="stat-no">
