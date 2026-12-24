@@ -93,7 +93,8 @@
              这时退回它自己填的地址，连地址也没有就不渲染这一项——模板里任何一处表达式报错，
              Halo 返回的都是 200 + 半截页面。
              生活刊 / 拾贝的文章地址也是 /post/…，按路径会亮「文章」：文章页上再看这篇属于哪一刊，
-             属于生活刊或拾贝、并且那一刊的页面在菜单里时，改为亮那一刊。 -->
+             属于生活刊或拾贝、并且那一刊的页面在菜单里时，改为亮那一刊。
+             先判 post 是否存在：技能库的条目页 type 也是 article，但模型里没有 post。 -->
         <th:block
           th:with="menu = ${menuFinder.getPrimary()},
                    archivePrefix = ${#strings.isEmpty(theme.config.global.archive_prefix) ? '/archives' : theme.config.global.archive_prefix},
@@ -103,8 +104,8 @@
                    editionPages = ${(singlePageFinder.list(1, 200).items ?: {}).?[!#strings.isEmpty(spec.template)]},
                    lifeUrl = ${#strings.arrayJoin(editionPages.?[spec.template == 'life'].![status.permalink], '')},
                    picksUrl = ${#strings.arrayJoin(editionPages.?[spec.template == 'picks'].![status.permalink], '')},
-                   postLife = ${type == 'article' && !#lists.isEmpty(post.categories.?[#strings.contains(#root.lifeSlugs, ',' + spec.slug + ',')])},
-                   postPick = ${type == 'article' && !postLife && !#lists.isEmpty(post.categories.?[#strings.contains(#root.picksSlugs, ',' + spec.slug + ',')])},
+                   postLife = ${type == 'article' && post != null && !#lists.isEmpty(post.categories.?[#strings.contains(#root.lifeSlugs, ',' + spec.slug + ',')])},
+                   postPick = ${type == 'article' && post != null && !postLife && !#lists.isEmpty(post.categories.?[#strings.contains(#root.picksSlugs, ',' + spec.slug + ',')])},
                    editionUrl = ${postLife ? lifeUrl : (postPick ? picksUrl : '')}"
         >
           <th:block th:if="${menu != null}">

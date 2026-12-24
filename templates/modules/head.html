@@ -9,6 +9,7 @@
         siteUrl = ${#strings.endsWith(site.url, '/') ? #strings.substring(site.url, 0, #strings.length(site.url) - 1) : site.url},
         pageType = ${type == null || #strings.isEmpty(type) ? 'website' : type},
         isArticle = ${pageType == 'article'},
+        hasPost = ${isArticle and post != null},
         isError = ${error != null},
         reqPath = ${#strings.replace(#ctx.getExchange().getRequest().getPathWithinApplication(), '//', '/')},
         pagePath = ${#strings.isEmpty(reqPath) || reqPath == '/' ? '/' : (#strings.length(reqPath) > 1 && #strings.endsWith(reqPath, '/') ? #strings.substring(reqPath, 0, #strings.length(reqPath) - 1) : reqPath)},
@@ -33,6 +34,8 @@
       </th:block>
 
       <th:block th:unless="${isError}">
+        <!-- 路由自己要求不收录时（如技能库里不存在或未发布的条目，状态码已是 404） -->
+        <meta name="robots" content="noindex" th:if="${noindex == true}" />
         <!-- 文章与独立页面的 description 由 Halo 按摘要生成（它会替换掉主题输出的那一条），
              这里只负责首页与列表页；og:description 则全站生效。 -->
         <meta name="description" th:if="${!#strings.isEmpty(finalDesc)}" th:content="${finalDesc}" />
@@ -59,8 +62,10 @@
             <meta name="twitter:image" th:content="${coverUrl}" />
           </th:block>
 
-          <!-- 结构化数据：字符串通过 th:inline="javascript" 序列化，自动转义引号/尖括号 -->
-          <script type="application/ld+json" th:if="${isArticle}" th:inline="javascript">
+          <!-- 结构化数据：字符串通过 th:inline="javascript" 序列化，自动转义引号/尖括号。
+               只有带 post 的页面（文章页）输出 BlogPosting；技能库的条目页 og:type 也是 article，但模型里没有 post，
+               照常输出站点信息 -->
+          <script type="application/ld+json" th:if="${hasPost}" th:inline="javascript">
             {
               "@context": "https://schema.org",
               "@type": "BlogPosting",
@@ -88,7 +93,7 @@
               }
             }
           </script>
-          <script type="application/ld+json" th:unless="${isArticle}" th:inline="javascript">
+          <script type="application/ld+json" th:unless="${hasPost}" th:inline="javascript">
             {
               "@context": "https://schema.org",
               "@type": "WebSite",

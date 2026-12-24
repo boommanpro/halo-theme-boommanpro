@@ -1,9 +1,11 @@
 <!DOCTYPE html>
+<!-- 技能库的真实地址（/skill/p/xxx、/skill/d/xxx…）由插件渲染这个模板，把这一条的标题和摘要放进 skillRoute，
+     所以抓取方不执行脚本也拿得到它自己的标题；页面根路径没有这个变量，用技能库自己的标题 -->
 <html
-  th:replace="~{modules/layout :: html (title = 'Skill · 技能库',
-    description = 'Skill 技能库',
+  th:replace="~{modules/layout :: html (title = ${skillRoute != null ? skillRoute.title : 'Skill · 技能库'},
+    description = ${skillRoute != null ? skillRoute.description : 'Skill 技能库'},
     variant = 'inner',
-    type = 'website',
+    type = ${skillRoute != null ? skillRoute.type : 'website'},
     content = ~{::content})}"
   xmlns:th="https://www.thymeleaf.org"
 >
@@ -382,6 +384,20 @@
         white-space: pre-wrap;
         word-break: break-word;
         color: var(--ink);
+      }
+
+      /* 服务端随页面输出的条目内容：脚本启动后被替换，不执行脚本的访客看到的就是它 */
+      .sk-fallback {
+        margin-bottom: 34px;
+        border: 1px solid var(--line);
+        border-top: 3px solid var(--ink);
+        background: var(--card);
+        padding: 24px 26px;
+      }
+
+      .sk-fallback .sk-prompt-body {
+        max-height: none;
+        margin-top: 18px;
       }
 
       .sk-prompt-foot {
@@ -929,10 +945,18 @@
 
     <div class="container sk-page">
       <!-- 标题与内容都由脚本渲染：给读屏、搜索引擎和无 JS 访客留一份页面标题 -->
-      <h1 class="sr-only" th:text="${singlePage.spec.title}"></h1>
+      <h1 class="sr-only" th:text="${skillRoute != null and skillRoute.found ? skillRoute.heading : singlePage.spec.title}"></h1>
       <noscript><p class="sk-sub">启用 JavaScript 后才能浏览技能库。</p></noscript>
-      <div id="sk-root">
-        <div class="sk-loading"><div class="sk-spinner"></div><p>LOADING…</p></div>
+      <!-- data-base / data-route 由插件给出：技能库页面的路径，以及服务器渲染这一页时对应的视图。
+           根路径没有它们，脚本按当前地址和旧的 hash 链接自己判断 -->
+      <div id="sk-root" th:data-base="${skillRoute?.base}" th:data-route="${skillRoute?.path}">
+        <article class="sk-fallback" th:if="${skillRoute != null and skillRoute.found}">
+          <p class="sk-kicker" th:if="${skillRoute.kind == 'prompt' or skillRoute.kind == 'skill'}" th:text="${skillRoute.kind == 'prompt' ? 'PROMPT' : 'SKILL'}"></p>
+          <h2 class="sk-detail-title" th:text="${skillRoute.heading}"></h2>
+          <p class="sk-detail-summary" th:if="${!#strings.isEmpty(skillRoute.description)}" th:text="${skillRoute.description}"></p>
+          <pre class="sk-prompt-body" th:if="${!#strings.isEmpty(skillRoute.body)}" th:text="${skillRoute.body}"></pre>
+        </article>
+        <div class="sk-loading" th:if="${skillRoute == null or !skillRoute.found}"><div class="sk-spinner"></div><p>LOADING…</p></div>
       </div>
     </div>
 
@@ -942,15 +966,49 @@
       marked.setOptions({ breaks: true, gfm: true });
 
       const API_BASE = '/showcase-api';
-      // 页面自己的标题（如「Skill · 技能库 · boommanpro」）；单条提示词的独立视图会临时改掉
-      // document.title，离开时还原。站点名取最后一个「·」分段，拼到独立视图标题的末尾
+      // 页面自己的标题（如「Skill · 技能库 · boommanpro」）；进入某个视图时会改掉 document.title，
+      // 回到技能列表时还原。站点名取最后一个「·」分段，拼到各视图标题的末尾，与服务器输出的 <title> 一致
       const BASE_TITLE = document.title;
       const SITE_NAME = BASE_TITLE.split(' · ').pop() || BASE_TITLE;
+
+      // ---------- 路由 ----------
+      // 每个视图都有真实路径（/skill/prompts、/skill/p/xxx…），站内跳转用 history.pushState，
+      // 地址栏里的链接可以直接分享：服务器按路径输出这一条的标题和分享信息。
+      const ROOT = document.getElementById('sk-root');
+      // 技能库页面的路径，由服务器给出，主题页的 slug 改了也跟着对
+      const BASE = (ROOT.dataset.base || location.pathname).replace(/\/+$/, '');
+      // 服务器渲染这一页时对应的视图：直达、刷新、前进后退进来都带着它。
+      // 页面根路径没有这个值，这时兼容旧的 hash 链接（/skill#/p/xxx）
+      const SERVER_VIEW = ROOT.dataset.route || '';
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+      function normalizeView(path) {
+        const trimmed = String(path || '').replace(/^\/+|\/+$/g, '');
+        return trimmed ? '/' + trimmed : '/';
+      }
+
+      function viewFromUrl(pathname) {
+        return pathname === BASE || (pathname + '/').startsWith(BASE + '/')
+          ? normalizeView(pathname.slice(BASE.length))
+          : '/';
+      }
+
+      function viewUrl(view) {
+        return BASE + (view === '/' ? '' : view);
+      }
+
+      // 标签页标题：各视图的核心标题 + 站点名，回到技能列表用页面自己的标题
+      function setTabTitle(core) {
+        document.title = core ? `${core} · ${SITE_NAME}` : BASE_TITLE;
+      }
+
+      // 视图序号：快速连续跳转（连点、快速前进后退）时，先发出的请求晚回来也不覆盖当前视图
+      let viewSeq = 0;
       let allSkills = [];
       let categories = [];
       let currentCategory = '';
       let currentSearch = '';
-      // 提示词数据：首次进入 #/prompts 时才加载，不拖慢技能列表首屏；null 表示尚未加载
+      // 提示词数据：首次进入提示词视图时才加载，不拖慢技能列表首屏；null 表示尚未加载
       let promptTopics = null;
       let allPrompts = null;
       let currentPromptTopic = '';
@@ -1017,18 +1075,40 @@
         if (ok) done(); else showToast('复制失败，请手动选择文本');
       }
 
+      // 首屏：服务器已经把这一条的内容输出在 #sk-root 里了，直达时不再先闪一下 LOADING
+      let firstRender = true;
+      function showLoading() {
+        if (firstRender) return;
+        updateContent('<div class="sk-loading"><div class="sk-spinner"></div><p>LOADING…</p></div>');
+      }
+
       function updateContent(html) {
         const root = document.getElementById('sk-root');
         if (root) {
           root.innerHTML = html;
+          firstRender = false;
           window.scrollTo(0, 0);
         }
       }
 
+      // 站内跳转：地址换成真实路径再渲染，不整页刷新
       function navigateTo(path, event) {
         if (event) { event.preventDefault(); event.stopPropagation(); }
-        window.location.hash = path === '/' ? '#/' : '#/' + (path.startsWith('/') ? path.slice(1) : path);
+        const view = normalizeView(path);
+        if (viewUrl(view) === location.pathname) return;
+        history.pushState(null, '', viewUrl(view));
+        handleRoute(view);
       }
+
+      // 渲染出来的站内链接是真实路径，点的时候改走 navigateTo。
+      // 带修饰键、中键、要下载，或者指向技能库之外的，都交给浏览器
+      ROOT.addEventListener('click', event => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = event.target.closest && event.target.closest('a[href]');
+        if (!link || link.target || link.hasAttribute('download')) return;
+        const href = link.getAttribute('href');
+        if (href && href.startsWith(BASE + '/')) navigateTo(href.slice(BASE.length), event);
+      });
 
       async function init() {
         try {
@@ -1038,10 +1118,14 @@
           ]);
           categories = catsData || [];
           allSkills = skillsData || [];
-          handleRoute((window.location.hash || '').replace(/^#/, '') || '/');
-          window.addEventListener('hashchange', () => {
-            handleRoute((window.location.hash || '').replace(/^#/, '') || '/');
-          });
+          let view = SERVER_VIEW || viewFromUrl(location.pathname);
+          if (!SERVER_VIEW && location.hash.length > 1) {
+            // 旧的 hash 链接换成对应的真实地址；用 replaceState，不在历史里多留一条
+            view = normalizeView(location.hash.replace(/^#/, ''));
+            history.replaceState(null, '', viewUrl(view));
+          }
+          handleRoute(view);
+          window.addEventListener('popstate', () => handleRoute(viewFromUrl(location.pathname)));
         } catch (e) {
           console.error('Init error:', e);
           updateContent('<div class="sk-empty"><p>加载失败，请稍后重试</p></div>');
@@ -1049,8 +1133,8 @@
       }
 
       function handleRoute(path) {
-        const cleanPath = path.replace(/\/+$/, '') || '/';
-        document.title = BASE_TITLE;
+        const cleanPath = normalizeView(path);
+        setTabTitle('');
         if (cleanPath === '/') renderSkillList();
         else if (cleanPath.startsWith('/c/')) renderSkillList(decodeURIComponent(cleanPath.substring(3)));
         else if (cleanPath === '/prompts') renderPromptList('');
@@ -1079,6 +1163,7 @@
         }
 
         const catLabel = currentCategory ? (categories.find(c => c.name === currentCategory)?.displayName || currentCategory) : '';
+        setTabTitle(catLabel ? `${catLabel} · 技能库` : '');
 
         let html = `
           <div class="sk-head">
@@ -1088,8 +1173,8 @@
           <p class="sk-sub">收录可复用的技能包 —— 文档、项目与演示站。</p>
           <div class="sk-toolbar">
             <div class="sk-cats">
-              <a class="sk-cat ${currentCategory ? '' : 'is-active'}" href="#/">全部</a>
-              ${categories.map(c => `<a class="sk-cat ${currentCategory === c.name ? 'is-active' : ''}" href="#/c/${encodeURIComponent(c.name)}">${escapeHtml(c.displayName || c.name)}</a>`).join('')}
+              <a class="sk-cat ${currentCategory ? '' : 'is-active'}" href="${BASE}">全部</a>
+              ${categories.map(c => `<a class="sk-cat ${currentCategory === c.name ? 'is-active' : ''}" href="${BASE}/c/${encodeURIComponent(c.name)}">${escapeHtml(c.displayName || c.name)}</a>`).join('')}
             </div>
             <label class="sk-search"><span>⌕</span><input id="sk-search-input" type="text" placeholder="search…"></label>
           </div>`;
@@ -1164,8 +1249,8 @@
       function renderTopSwitch(active) {
         return `
           <div class="sk-switch">
-            <a class="sk-switch-item ${active === 'skills' ? 'is-active' : ''}" href="#/">技能</a>
-            <a class="sk-switch-item ${active === 'prompts' ? 'is-active' : ''}" href="#/prompts">提示词</a>
+            <a class="sk-switch-item ${active === 'skills' ? 'is-active' : ''}" href="${BASE}">技能</a>
+            <a class="sk-switch-item ${active === 'prompts' ? 'is-active' : ''}" href="${BASE}/prompts">提示词</a>
           </div>`;
       }
 
@@ -1180,9 +1265,11 @@
       }
 
       async function renderPromptList(topic) {
+        const seq = ++viewSeq;
         currentPromptTopic = topic || '';
-        updateContent('<div class="sk-empty"><p>LOADING…</p></div>');
+        showLoading();
         await ensurePromptsLoaded();
+        if (seq !== viewSeq) return;
         let prompts = currentPromptTopic ? allPrompts.filter(p => p.topic === currentPromptTopic) : allPrompts;
         const search = currentSearch.toLowerCase();
         if (search) {
@@ -1198,6 +1285,7 @@
         const topicLabel = currentPromptTopic
           ? (promptTopics.find(t => t.name === currentPromptTopic)?.displayName || currentPromptTopic)
           : '';
+        setTabTitle(topicLabel ? `${topicLabel} · 提示词` : '提示词 · 技能库');
 
         let html = `
           <div class="sk-head">
@@ -1207,8 +1295,8 @@
           <p class="sk-sub">值得复用的提示词，按主题整理，一键复制。</p>
           <div class="sk-toolbar">
             <div class="sk-cats">
-              <a class="sk-cat ${currentPromptTopic ? '' : 'is-active'}" href="#/prompts">全部</a>
-              ${promptTopics.map(t => `<a class="sk-cat ${currentPromptTopic === t.name ? 'is-active' : ''}" href="#/pt/${encodeURIComponent(t.name)}">${t.icon ? escapeHtml(t.icon) + ' ' : ''}${escapeHtml(t.displayName || t.name)}</a>`).join('')}
+              <a class="sk-cat ${currentPromptTopic ? '' : 'is-active'}" href="${BASE}/prompts">全部</a>
+              ${promptTopics.map(t => `<a class="sk-cat ${currentPromptTopic === t.name ? 'is-active' : ''}" href="${BASE}/pt/${encodeURIComponent(t.name)}">${t.icon ? escapeHtml(t.icon) + ' ' : ''}${escapeHtml(t.displayName || t.name)}</a>`).join('')}
             </div>
             <label class="sk-search"><span>⌕</span><input id="sk-search-input" type="text" placeholder="search…"></label>
           </div>`;
@@ -1244,7 +1332,7 @@
         return `
           <div class="sk-prompt" data-name="${escapeHtmlAttr(p.name)}">
             <div>
-              <a class="sk-prompt-title" href="#/p/${encodeURIComponent(p.name)}">${escapeHtml(p.displayName || p.name)}</a>
+              <a class="sk-prompt-title" href="${BASE}/p/${encodeURIComponent(p.name)}">${escapeHtml(p.displayName || p.name)}</a>
               ${badges ? `<div class="sk-badges sk-prompt-badges">${badges}</div>` : ''}
             </div>
             ${p.description ? `<div class="sk-prompt-desc">${escapeHtml(p.description)}</div>` : ''}
@@ -1299,10 +1387,11 @@
         });
       }
 
-      // ---------- 单条提示词（独立视图 #/p/{name}） ----------
-      // 页面链接按当前页面的真实地址拼，主题页 slug 改了也跟着对；原文链接由插件提供，纯文本
+      // ---------- 单条提示词（独立视图 /p/{name}） ----------
+      // 页面链接是真实路径，按技能库页面的路径拼，主题页 slug 改了也跟着对；服务器按它输出这条提示词
+      // 自己的标题，所以分享到聊天软件时显示的就是标题。原文链接由插件提供，纯文本
       function promptPageUrl(p) {
-        return location.origin + location.pathname + '#/p/' + encodeURIComponent(p.name);
+        return location.origin + BASE + '/p/' + encodeURIComponent(p.name);
       }
       function promptRawUrl(p) {
         return location.origin + API_BASE + '/prompts/' + encodeURIComponent(p.name) + '/raw';
@@ -1355,8 +1444,8 @@
       }
 
       async function renderPromptDetail(name) {
-        updateContent('<div class="sk-loading"><div class="sk-spinner"></div><p>LOADING…</p></div>');
-        document.title = BASE_TITLE;
+        const seq = ++viewSeq;
+        showLoading();
         let prompt = null;
         try {
           const res = await fetch(API_BASE + '/prompts/' + encodeURIComponent(name));
@@ -1365,7 +1454,9 @@
         } catch (e) {
           prompt = null;
         }
+        if (seq !== viewSeq) return;
         if (!prompt) {
+          setTabTitle('未找到提示词');
           updateContent(`
             <button class="sk-back" onclick="navigateTo('/prompts', event)">← 返回提示词</button>
             <div class="sk-empty"><p>提示词不存在或未发布</p></div>`);
@@ -1373,10 +1464,10 @@
         }
 
         const title = prompt.displayName || prompt.name;
-        document.title = `${title} · 提示词 · ${SITE_NAME}`;
+        setTabTitle(`${title} · 提示词`);
         const badges = [
           prompt.topic && prompt.topicName
-            ? `<a class="sk-badge is-cat" href="#/pt/${encodeURIComponent(prompt.topic)}">${prompt.topicIcon ? escapeHtml(prompt.topicIcon) + ' ' : ''}${escapeHtml(prompt.topicName)}</a>`
+            ? `<a class="sk-badge is-cat" href="${BASE}/pt/${encodeURIComponent(prompt.topic)}">${prompt.topicIcon ? escapeHtml(prompt.topicIcon) + ' ' : ''}${escapeHtml(prompt.topicName)}</a>`
             : '',
           ...(prompt.tags || []).map(t => `<span class="sk-badge">#${escapeHtml(t)}</span>`)
         ].filter(Boolean).join('');
@@ -1506,11 +1597,17 @@
       }
 
       async function renderSkillDetail(skillName) {
-        updateContent('<div class="sk-loading"><div class="sk-spinner"></div><p>LOADING…</p></div>');
+        const seq = ++viewSeq;
+        showLoading();
         try {
-          const skill = await fetch(API_BASE + '/skills/' + encodeURIComponent(skillName)).then(r => r.json());
+          const res = await fetch(API_BASE + '/skills/' + encodeURIComponent(skillName));
+          // 未发布和不存在一样是 404，不再当成一条没有内容的技能
+          if (!res.ok) throw new Error(res.status);
+          const skill = await res.json();
+          if (seq !== viewSeq) return;
           window._currentSkillName = skillName;
           pingView(skillName);
+          setTabTitle((skill.displayName || skillName) + ' · 技能');
 
           const backBtn = `<button class="sk-back" onclick="navigateTo('/', event)">← 返回技能库</button>`;
           const versionBadge = (skill.skillVersion || skill.version) ? `<span class="sk-version">v${escapeHtml(skill.skillVersion || skill.version)}</span>` : '';
@@ -1629,8 +1726,12 @@
             if (sel) sel.addEventListener('change', () => renderCodeFile(parseInt(sel.value)));
           }
         } catch (e) {
+          if (seq !== viewSeq) return;
           console.error('Detail error:', e);
-          updateContent('<div class="sk-empty"><p>技能不存在或已被删除</p></div>');
+          setTabTitle('未找到技能');
+          updateContent(`
+            <button class="sk-back" onclick="navigateTo('/', event)">← 返回技能库</button>
+            <div class="sk-empty"><p>技能不存在或已被删除</p></div>`);
         }
       }
 
