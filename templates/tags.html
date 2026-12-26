@@ -21,10 +21,7 @@
   "
 >
     <div class="container">
-      <div class="page-hero">
-        <h1 class="page-title">标签</h1>
-        <p class="page-desc">共 <span th:text="${#lists.size(shown)}"></span> 个标签</p>
-      </div>
+      <th:block th:replace="~{modules/pagehead :: head('标签', ${'共 ' + #lists.size(shown) + ' 个标签'}, '按标签浏览文章。')}" />
 
       <div class="tag-cloud" th:if="${!#lists.isEmpty(shown)}">
         <a

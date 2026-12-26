@@ -1,62 +1,16 @@
 // 拾贝：外部信息的收藏——链接卡片 + 标签筛选
 // 挂在独立页面（picks 模板）和拾贝分类的分类页上，卡片由 modules/picks.html 渲染，筛选靠 src/js/picks.js
+// 筛选条用的是内页标题区的工具条（.page-toolbar，见 _pages.scss），这里只管它自己的部分
 
-.picks-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-  margin-bottom: clamp(24px, 3.4vw, 36px);
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--line-strong);
-}
-
-// 没有脚本时筛选条整个不显示（模板里带 hidden；.picks-toolbar 自己设了 display，要把 hidden 补回来）
+// 没有脚本时筛选条整个不显示（模板里带 hidden；.page-toolbar 给它设了 display，要把 hidden 补回来）
 .picks-toolbar[hidden] {
   display: none;
 }
 
-.picks-filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-// 标签胶囊：名称 + 条数，选中的用朱砂描边
-.picks-chip {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  background: var(--card);
-  color: var(--ink-2);
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: 14px;
-  line-height: 1.5;
+// 有脚本时筛选项才是按钮（脚本会给它加上 role）
+.page-chip[role="button"] {
+  cursor: pointer;
   user-select: none;
-  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
-
-  .cnt {
-    font-family: var(--font-mono);
-    font-weight: 400;
-    font-size: 11px;
-    color: var(--ink-3);
-    font-variant-numeric: tabular-nums;
-  }
-
-  &:hover {
-    border-color: var(--accent);
-    color: var(--accent-ink);
-  }
-
-  &[aria-pressed="true"] {
-    border-color: var(--accent);
-    color: var(--accent-ink);
-    background: var(--accent-soft);
-  }
 }
 
 .picks-random {
@@ -258,7 +212,6 @@
 }
 
 // 键盘焦点统一用朱砂描边
-.picks-chip,
 .picks-tag,
 .picks-random {
   &:focus-visible {
@@ -296,10 +249,6 @@
 }
 
 @media (max-width: 720px) {
-  .picks-toolbar {
-    padding-bottom: 14px;
-  }
-
   .picks-card {
     padding: 18px 18px 14px;
     gap: 10px;

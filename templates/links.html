@@ -9,10 +9,7 @@
 >
   <th:block th:fragment="content">
     <div class="container">
-      <div class="page-hero">
-        <h1 class="page-title">友情链接</h1>
-        <p class="page-desc">PAPER &amp; INK · 与纸墨同行</p>
-      </div>
+      <th:block th:replace="~{modules/pagehead :: head('友情链接', null, '与纸墨同行')}" />
 
       <th:block th:if="${groups != null}">
         <th:block th:each="group : ${groups}">

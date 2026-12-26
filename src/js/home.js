@@ -1,24 +1,4 @@
-// 首页：导航栏的滚动栏目指示 + 封面故事里的 Skill 卡片
-
-export function initNavSpy() {
-  const navCurrent = document.getElementById('navCurrent');
-  const sections = document.querySelectorAll('main section[data-navlabel]');
-  if (!navCurrent || !sections.length) return;
-
-  if ('IntersectionObserver' in window) {
-    const spy = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            navCurrent.textContent = entry.target.dataset.navlabel;
-          }
-        });
-      },
-      { rootMargin: '-42% 0px -52% 0px' }
-    );
-    sections.forEach((s) => spy.observe(s));
-  }
-}
+// 首页：封面故事里的 Skill 卡片
 
 // 封面故事右侧的卡片框里放几个技能。固定为两行两列：框的高度不随技能数量变
 // （多到 5 个会多出第三行、右下角还空着一格），其余的进 Skill 中心看。

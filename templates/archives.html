@@ -1,34 +1,37 @@
 <!DOCTYPE html>
 <html
-  th:replace="~{modules/layout :: html (title = '归档',
+  th:replace="~{modules/layout :: html (title = '文章',
     description = '',
     variant = 'inner',
     type = 'website',
     content = ~{::scoped})}"
   xmlns:th="https://www.thymeleaf.org"
 >
-  <!-- 归档只收录技术刊的文章：逐月筛掉生活刊和拾贝的文章，年份与月份的篇数按筛完的算，空掉的月份和年份不显示 -->
+  <!-- 文章列表，走的是 Halo 的归档路由。只收录技术刊的文章：逐月筛掉生活刊和拾贝的文章，年份与月份的篇数按筛完的算，空掉的月份和年份不显示 -->
   <!-- 页面内容包进分刊的公共作用域（见 modules/life.html 的 scope） -->
   <th:block th:fragment="scoped" th:replace="~{modules/life :: scope(~{::content})}" />
-  <th:block th:fragment="content" th:with="years = ${postFinder.archives(1, 0).items ?: {}}">
+  <!-- 标题下的那句说明取主题设置「全局 → 文章页说明」 -->
+  <th:block
+    th:fragment="content"
+    th:with="years = ${postFinder.archives(1, 0).items ?: {}},
+             archiveDesc = ${!#strings.isEmpty(theme.config.global.archive_desc) ? theme.config.global.archive_desc : '技术相关的文章，按时间倒序。'}"
+  >
     <div class="container">
-      <div class="page-hero">
-        <h1 class="page-title">归档</h1>
-        <p class="page-desc">
-          共收录 <span th:text="${#lists.size(techPosts)}"></span> 篇 · 按时间倒序
-        </p>
-      </div>
+      <th:block th:replace="~{modules/pagehead :: head('文章', ${'共 ' + #lists.size(techPosts) + ' 篇'}, ${archiveDesc})}" />
 
-      <!-- 年份速查：文章多时不必逐年滚动 -->
-      <nav class="archive-index" th:if="${!#lists.isEmpty(years)}" aria-label="按年份跳转">
-        <a
-          th:each="a : ${years}"
-          th:if="${#aggregates.sum(a.months.![#lists.size(#this.posts.?[__${isTech}__])]) > 0}"
-          th:href="'#year-' + ${a.year}"
-        >
-          <span th:text="${a.year}"></span>
-          <span class="cnt" th:text="${#aggregates.sum(a.months.![#lists.size(#this.posts.?[__${isTech}__])])}"></span>
-        </a>
+      <!-- 年份速查：文章多时不必逐年滚动，放在标题区的工具条里 -->
+      <nav class="page-toolbar" th:if="${!#lists.isEmpty(years) and !#lists.isEmpty(techPosts)}" aria-label="按年份跳转">
+        <div class="page-chips">
+          <a
+            class="page-chip"
+            th:each="a : ${years}"
+            th:if="${#aggregates.sum(a.months.![#lists.size(#this.posts.?[__${isTech}__])]) > 0}"
+            th:href="'#year-' + ${a.year}"
+          >
+            <span th:text="${a.year}"></span>
+            <span class="cnt" th:text="${#aggregates.sum(a.months.![#lists.size(#this.posts.?[__${isTech}__])])}"></span>
+          </a>
+        </div>
       </nav>
 
       <div class="archive-body" th:if="${!#lists.isEmpty(years)}">

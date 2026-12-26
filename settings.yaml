@@ -81,7 +81,12 @@ spec:
           name: archive_prefix
           label: 归档页路径
           value: "/post"
-          help: 归档页的路径前缀，需与 Halo「设置 → 文章/归档路由」中的归档前缀保持一致（Halo 默认为 /archives）。站点把归档挂在 /post 时务必填写 /post，否则「查看完整归档」会出现 404
+          help: 文章列表页（Halo 的归档路由）的路径前缀，需与 Halo「设置 → 文章/归档路由」中的归档前缀保持一致（Halo 默认为 /archives）。站点把它挂在 /post 时务必填写 /post，否则首页的「查看全部文章」会出现 404
+        - $formkit: text
+          name: archive_desc
+          label: 文章页说明
+          value: "技术相关的文章，按时间倒序。"
+          help: 文章列表页标题下面的一句说明
 
     - group: hero
       label: 首页 · 开篇

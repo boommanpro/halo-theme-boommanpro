@@ -11,17 +11,13 @@
   <th:block th:fragment="scoped" th:replace="~{modules/life :: scope(~{::content})}" />
   <!-- 拾贝：自定义页面模板。页面本身的正文不显示，只借用它的标题和摘要，
        内容是「拾贝」分类下的文章，每条收藏一张链接卡片（卡片和标签筛选见 modules/picks.html）。 -->
-  <th:block th:fragment="content">
+  <th:block
+    th:fragment="content"
+    th:with="intro = ${!#strings.isEmpty(theme.config['picks']?.intro) ? theme.config['picks'].intro : singlePage.status.excerpt}"
+  >
     <div class="container">
-      <div class="page-hero">
-        <h1 class="page-title" th:text="${singlePage.spec.title}"></h1>
-        <p class="page-desc">PICKS · 共 <span th:text="${#lists.size(picksPosts)}"></span> 条 · 按时间倒序</p>
-      </div>
-
-      <!-- 引言：主题设置「拾贝 → 拾贝引言」，留空则用这个页面的摘要 -->
-      <th:block th:with="intro = ${!#strings.isEmpty(theme.config['picks']?.intro) ? theme.config['picks'].intro : singlePage.status.excerpt}">
-        <p class="picks-lede" th:if="${!#strings.isEmpty(intro)}" th:text="${intro}"></p>
-      </th:block>
+      <!-- 标题下的说明：主题设置「拾贝 → 拾贝引言」，留空则用这个页面的摘要 -->
+      <th:block th:replace="~{modules/pagehead :: head(${singlePage.spec.title}, ${'共 ' + #lists.size(picksPosts) + ' 条'}, ${intro})}" />
 
       <th:block th:replace="~{modules/picks :: collection(${picksPosts})}" />
 

@@ -19,10 +19,7 @@
     "
   >
     <div class="container">
-      <div class="page-hero">
-        <h1 class="page-title">分类</h1>
-        <p class="page-desc" th:text="'共 ' + ${#lists.size(shown)} + ' 个分类'"></p>
-      </div>
+      <th:block th:replace="~{modules/pagehead :: head('分类', ${'共 ' + #lists.size(shown) + ' 个分类'}, '按分类浏览文章。')}" />
 
       <div class="term-grid" th:if="${!#lists.isEmpty(shown)}">
         <a

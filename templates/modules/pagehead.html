@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org">
+  <!-- ==================== 内页标题区 ====================
+       文章、生活、拾贝、分类、标签、友链页面的顶部，和技能库（skill.html）的顶部是同一套版式（样式见 _pages.scss）：
+         title  大标题
+         meta   标题右边的小字（篇数、条数），留空不显示
+         desc   标题下面的一句说明，留空不显示
+       有筛选项的页面，工具条（.page-toolbar）由页面自己接在后面。 -->
+  <header th:fragment="head(title, meta, desc)" class="page-head">
+    <div class="page-head-row">
+      <h1 class="page-title" th:text="${title}"></h1>
+      <p class="page-meta" th:if="${!#strings.isEmpty(meta)}" th:text="${meta}"></p>
+    </div>
+    <p class="page-desc" th:if="${!#strings.isEmpty(desc)}" th:text="${desc}"></p>
+  </header>
+</html>

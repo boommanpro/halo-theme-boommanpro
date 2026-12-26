@@ -87,7 +87,7 @@
     <!-- ==================== 导航 ==================== -->
     <nav class="site-nav" aria-label="页面导航">
       <div class="container nav-inner">
-        <!-- 站点导航：后台「主菜单」。当前项按路径前缀在服务端判定（/post 同时命中归档与文章），
+        <!-- 站点导航：后台「主菜单」。当前项按路径前缀在服务端判定（/post 同时命中文章列表和单篇文章），
              不依赖脚本纠正，无 JS 与首帧时高亮也是对的。
              菜单项指向的文章 / 页面 / 分类被删除，或者刚新建还没解析完时，status.href 是空的：
              这时退回它自己填的地址，连地址也没有就不渲染这一项——模板里任何一处表达式报错，
@@ -152,7 +152,7 @@
           <!-- 未配置主菜单时的兜底导航 -->
           <th:block th:if="${menu == null}">
             <a class="nav-link" th:href="@{/}" th:classappend="${reqPath == '/' ? 'is-active' : ''}" th:aria-current="${reqPath == '/' ? 'page' : null}"><span class="n">00</span>首页</a>
-            <a class="nav-link" th:href="@{${archivePrefix}}" th:classappend="${#strings.startsWith(reqPath + '/', archivePrefix + '/') ? 'is-active' : ''}" th:aria-current="${#strings.startsWith(reqPath + '/', archivePrefix + '/') ? 'page' : null}"><span class="n">01</span>归档</a>
+            <a class="nav-link" th:href="@{${archivePrefix}}" th:classappend="${#strings.startsWith(reqPath + '/', archivePrefix + '/') ? 'is-active' : ''}" th:aria-current="${#strings.startsWith(reqPath + '/', archivePrefix + '/') ? 'page' : null}"><span class="n">01</span>文章</a>
             <a class="nav-link" th:href="@{/categories}" th:classappend="${#strings.startsWith(reqPath + '/', '/categories/') ? 'is-active' : ''}" th:aria-current="${#strings.startsWith(reqPath + '/', '/categories/') ? 'page' : null}"><span class="n">02</span>分类</a>
             <a class="nav-link" th:href="@{/tags}" th:classappend="${#strings.startsWith(reqPath + '/', '/tags/') ? 'is-active' : ''}" th:aria-current="${#strings.startsWith(reqPath + '/', '/tags/') ? 'page' : null}"><span class="n">03</span>标签</a>
           </th:block>
@@ -172,9 +172,6 @@
             </svg>
             <span class="nav-search-text">搜索</span>
           </button>
-
-          <!-- 首页：期刊滚动栏目指示（服务端直接渲染首个栏目名，避免占位符「—」造成的闪烁与突兀） -->
-          <span class="nav-current" id="navCurrent" th:if="${variant == 'home'}">01 / 封面故事</span>
         </th:block>
       </div>
     </nav>

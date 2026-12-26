@@ -3,7 +3,7 @@ import './css/main.scss';
 import { initTheme } from './js/theme.js';
 import { initProgress } from './js/progress.js';
 import { initReveal } from './js/reveal.js';
-import { initNavSpy, initHomeSkills } from './js/home.js';
+import { initHomeSkills } from './js/home.js';
 import { initNavDrop } from './js/nav.js';
 import { initToc } from './js/toc.js';
 import { initHighlight } from './js/highlight.js';
@@ -28,7 +28,6 @@ function boot() {
   initProgress();
   initReveal();
   initNavDrop();
-  initNavSpy();
   initHomeSkills();
   initToc();
   initHighlight();

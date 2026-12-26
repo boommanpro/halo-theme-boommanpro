@@ -3,17 +3,18 @@
   <!-- ==================== 拾贝：筛选条 + 链接卡片 ====================
        拾贝用来收外部信息，每一条收藏是一篇文章（在拾贝分类下，见 modules/life.html 的 scope）。
        卡片 = 来源 + 日期 + 标题 + 一句心得 + 标签 + 原文链接：
-         心得   文章摘要（没写摘要时用 Halo 自动生成的）
+         心得   文章摘要（没写摘要时 Halo 自动生成的）
          原文   摘要里的第一个链接；摘要里没有，再读正文里的第一个链接（正文只在这种文章上读一次）
          来源   原文地址的域名，没有链接时记作「笔记」
+       筛选条是标题区下面的工具条（和技能库同一个版式，样式见 _pages.scss 的 .page-toolbar）。
        按标签筛选和「随机回顾一条」靠脚本（src/js/picks.js）：筛选条只在脚本可用时显示，没有脚本时全部卡片照常排列。 -->
   <div th:fragment="collection(posts)" class="picks" data-picks th:with="allTags = ${tagFinder.listAll() ?: {}}">
-    <div class="picks-toolbar" data-picks-toolbar hidden>
+    <div class="page-toolbar picks-toolbar" data-picks-toolbar hidden>
       <!-- 标签的顺序和后台「文章 → 标签」里的排序一致，只列拾贝里用到的 -->
-      <div class="picks-filter" role="group" aria-label="按标签筛选">
-        <span class="picks-chip" data-filter="" aria-pressed="true">全部 <span class="cnt" th:text="${#lists.size(posts)}"></span></span>
+      <div class="page-chips" role="group" aria-label="按标签筛选">
+        <span class="page-chip" data-filter="" aria-pressed="true">全部 <span class="cnt" th:text="${#lists.size(posts)}"></span></span>
         <th:block th:each="tag : ${allTags}" th:with="n = ${#lists.size(posts.?[#this.tags.![#this.metadata.name].contains(#root.tag.metadata.name)])}">
-          <span class="picks-chip" th:if="${n > 0}" th:attr="data-filter=${tag.metadata.name}" aria-pressed="false">
+          <span class="page-chip" th:if="${n > 0}" th:attr="data-filter=${tag.metadata.name}" aria-pressed="false">
             <span th:text="${tag.spec.displayName}"></span> <span class="cnt" th:text="${n}"></span>
           </span>
         </th:block>

@@ -20,28 +20,22 @@
       techItems = ${items.?[__${isTech}__]},
       pages = ${singlePageFinder.list(1, 200).items ?: {}},
       lifeUrl = ${#strings.arrayJoin(pages.?[spec.template == 'life'].![status.permalink], '')},
-      picksUrl = ${#strings.arrayJoin(pages.?[spec.template == 'picks'].![status.permalink], '')}
+      picksUrl = ${#strings.arrayJoin(pages.?[spec.template == 'picks'].![status.permalink], '')},
+      catCount = ${#lists.size(isLife or isPick or #lists.isEmpty(techItems) ? items : techItems)},
+      catDesc = ${!#strings.isEmpty(category.spec.description) ? category.spec.description : (isLife ? (theme.config['life']?.intro ?: '') : (isPick ? (theme.config['picks']?.intro ?: '') : '这个分类下的文章，按时间倒序。'))}
     "
   >
     <div class="container">
-      <div class="page-hero">
-        <h1 class="page-title" th:text="${category.spec.displayName}"></h1>
-        <p class="page-desc">
-          <span th:if="${!#strings.isEmpty(category.spec.description)}" th:text="${category.spec.description} + ' · '"></span>共
-          <!-- 文章全被收进生活刊或拾贝的分类，篇数照实写这个分类的总数，下面会说明它们去了哪儿 -->
-          <span th:text="${#lists.size(isLife or isPick or #lists.isEmpty(techItems) ? items : techItems)}"></span>
-          <span th:text="${isPick ? ' 条收藏' : ' 篇文章'}"></span>
-        </p>
-      </div>
+      <!-- 文章全被收进生活刊或拾贝的分类，篇数照实写这个分类的总数，下面会说明它们去了哪儿。
+           标题下的说明：分类自己的描述；生活分类、拾贝分类没有描述时用那一刊的引言 -->
+      <th:block th:replace="~{modules/pagehead :: head(${category.spec.displayName}, ${'共 ' + catCount + (isPick ? ' 条收藏' : ' 篇文章')}, ${catDesc})}" />
 
       <th:block th:if="${isLife}">
-        <p class="life-lede" th:if="${!#strings.isEmpty(theme.config['life']?.intro)}" th:text="${theme.config['life'].intro}"></p>
         <th:block th:replace="~{modules/life :: grid(${items})}" />
         <p class="empty-note" th:if="${#lists.isEmpty(items)}">这个分类下还没有文章。</p>
       </th:block>
 
       <th:block th:if="${isPick}">
-        <p class="picks-lede" th:if="${!#strings.isEmpty(theme.config['picks']?.intro)}" th:text="${theme.config['picks'].intro}"></p>
         <th:block th:replace="~{modules/picks :: collection(${items})}" />
         <p class="empty-note" th:if="${#lists.isEmpty(items)}">这个分类下还没有收藏。</p>
       </th:block>

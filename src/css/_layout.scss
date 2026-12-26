@@ -251,21 +251,6 @@
   }
 }
 
-.nav-current {
-  margin-left: auto;
-  font-family: var(--font-sans);
-  font-size: 12px;
-  letter-spacing: 0.02em;
-  color: var(--ink-3);
-  white-space: nowrap;
-  padding-left: 16px;
-}
-
-// 搜索入口已经靠右，栏目指示紧跟其后即可
-.nav-search + .nav-current {
-  margin-left: 0;
-}
-
 // ---------- 页脚 ----------
 .site-footer {
   border-top: 4px double var(--line-strong);
@@ -468,8 +453,7 @@
     }
   }
 
-  .nav-search-text,
-  .nav-current {
+  .nav-search-text {
     display: none;
   }
 

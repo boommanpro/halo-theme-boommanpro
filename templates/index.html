@@ -85,7 +85,7 @@
       </section>
 
       <!-- ==================== 01 封面故事 ==================== -->
-      <section class="section" id="featured" aria-label="封面故事" data-navlabel="01 / 封面故事">
+      <section class="section" id="featured" aria-label="封面故事">
         <div class="container">
           <div class="sec-head" data-reveal>
             <span class="sec-no">01</span>
@@ -138,7 +138,7 @@
       </section>
 
       <!-- ==================== 02 文章索引 ==================== -->
-      <section class="section" id="articles" aria-label="文章索引" data-navlabel="02 / 文章索引">
+      <section class="section" id="articles" aria-label="文章索引">
         <div class="container">
           <div class="sec-head" data-reveal>
             <span class="sec-no">02</span>
@@ -163,11 +163,11 @@
             </a>
           </div>
 
-          <!-- 归档页路径取自主题配置（站点把归档挂在 /post，写死 /archives 会 404） -->
+          <!-- 文章列表页（Halo 的归档路由）路径取自主题配置：站点把它挂在 /post，写死 /archives 会 404 -->
           <a
             class="archive-more"
             th:href="@{${#strings.isEmpty(theme.config.global.archive_prefix) ? '/archives' : theme.config.global.archive_prefix}}"
-            >查看完整归档 →</a
+            >查看全部文章 →</a
           >
         </div>
       </section>
@@ -184,7 +184,7 @@
       </section>
 
       <!-- ==================== 03 精选项目 ==================== -->
-      <section class="section" id="projects" aria-label="精选项目" data-navlabel="03 / 精选项目">
+      <section class="section" id="projects" aria-label="精选项目">
         <div class="container">
           <div class="sec-head" data-reveal>
             <span class="sec-no">03</span>
@@ -218,7 +218,7 @@
       </section>
 
       <!-- ==================== 04 关于 ==================== -->
-      <section class="section" id="about" aria-label="关于" data-navlabel="04 / 关于">
+      <section class="section" id="about" aria-label="关于">
         <div class="container">
           <div class="sec-head" data-reveal>
             <span class="sec-no">04</span>

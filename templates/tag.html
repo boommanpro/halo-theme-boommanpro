@@ -17,14 +17,14 @@
       picksCount = ${#lists.size(picksPosts.?[#this.tags.![#this.metadata.name].contains(#root.tag.metadata.name)])},
       pages = ${singlePageFinder.list(1, 200).items ?: {}},
       lifeUrl = ${#strings.arrayJoin(pages.?[spec.template == 'life'].![status.permalink], '')},
-      picksUrl = ${#strings.arrayJoin(pages.?[spec.template == 'picks'].![status.permalink], '')}
+      picksUrl = ${#strings.arrayJoin(pages.?[spec.template == 'picks'].![status.permalink], '')},
+      tagName = ${'#' + tag.spec.displayName}
     "
   >
     <div class="container">
-      <div class="page-hero">
-        <h1 class="page-title" th:text="'#' + ${tag.spec.displayName}"></h1>
-        <p class="page-desc" th:text="'共 ' + ${#lists.size(items)} + ' 篇文章'"></p>
-      </div>
+      <th:block
+        th:replace="~{modules/pagehead :: head(${tagName}, ${'共 ' + #lists.size(items) + ' 篇文章'}, '带有这个标签的文章，按时间倒序。')}"
+      />
 
       <div class="article-list" th:if="${!#lists.isEmpty(items)}">
         <a class="article-row" th:each="post, iter : ${items}" th:href="${post.status.permalink}">

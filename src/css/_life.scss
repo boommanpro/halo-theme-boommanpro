@@ -1,16 +1,6 @@
 // 生活刊：按「配图 + 日期」展示的卡片网格
 // 挂在独立页面（life 模板）和生活分类的分类页上，卡片本身由 modules/life.html 渲染
-// 标题下的引言生活刊和拾贝（picks 模板）共用同一个版式
-
-.life-lede,
-.picks-lede {
-  font-family: var(--font-serif);
-  font-size: 18px;
-  line-height: 1.8;
-  color: var(--ink-2);
-  max-width: 640px;
-  margin: -18px 0 clamp(36px, 5vw, 56px);
-}
+// 页面顶部的标题和引言用的是内页标题区（modules/pagehead.html，样式见 _pages.scss）
 
 .life-grid {
   display: grid;
@@ -152,12 +142,6 @@
   .life-grid {
     grid-template-columns: 1fr;
     gap: 36px;
-  }
-
-  .life-lede,
-  .picks-lede {
-    font-size: 16px;
-    margin-top: -14px;
   }
 
   .life-media.is-blank {
