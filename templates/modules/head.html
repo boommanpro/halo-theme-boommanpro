@@ -3,6 +3,9 @@
   <head th:fragment="head(title, description, type)">
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 主题不做分页：Halo 仍会响应 /page/2、/post/page/2，内容与第一页完全相同。
+         下面把 /page/N 去掉得到第一页，canonical 和 og:url 指过去，并输出 noindex,follow（见 robots 那一行）。
+         th: 属性里的正则要写 \s 这样的转义时只写一个反斜杠：Thymeleaf 把属性值原样交给 SpEL，写成 \\s 就是字面反斜杠 + s -->
     <th:block
       th:with="
         siteTitle = ${#strings.isEmpty(site.title) ? '博客' : site.title},
@@ -13,16 +16,19 @@
         isError = ${error != null},
         reqPath = ${#strings.replace(#ctx.getExchange().getRequest().getPathWithinApplication(), '//', '/')},
         pagePath = ${#strings.isEmpty(reqPath) || reqPath == '/' ? '/' : (#strings.length(reqPath) > 1 && #strings.endsWith(reqPath, '/') ? #strings.substring(reqPath, 0, #strings.length(reqPath) - 1) : reqPath)},
-        canonicalUrl = ${siteUrl + pagePath},
+        pageBase = ${pagePath.replaceAll('/page/[0-9]+$', '')},
+        isPaged = ${!#strings.equals(pageBase, pagePath)},
+        canonicalPath = ${isPaged ? (#strings.isEmpty(pageBase) ? '/' : pageBase) : pagePath},
+        canonicalUrl = ${siteUrl + canonicalPath},
 
         tagline = ${theme.config.global.masthead_tagline},
-        cleanTagline = ${#strings.isEmpty(tagline) ? '' : #strings.trim(tagline.replaceAll('[.．。…\\s]+$', ''))},
+        cleanTagline = ${#strings.isEmpty(tagline) ? '' : #strings.trim(tagline.replaceAll('[.．。…\s]+$', ''))},
         pageTitle = ${#strings.isEmpty(title) ? siteTitle : title},
         homeTitle = ${#strings.isEmpty(cleanTagline) ? siteTitle : siteTitle + ' · ' + cleanTagline},
         fullTitle = ${#strings.equals(pageTitle, siteTitle) ? homeTitle : pageTitle + ' · ' + siteTitle},
 
         siteDesc = ${!#strings.isEmpty(theme.config.global.site_description) ? theme.config.global.site_description : (#strings.isEmpty(site.subtitle) ? tagline : site.subtitle)},
-        finalDesc = ${!#strings.isEmpty(description) ? #strings.trim(description.replaceAll('\\s+', ' ')) : (#strings.isEmpty(siteDesc) ? '' : #strings.trim(siteDesc.replaceAll('\\s+', ' ')))},
+        finalDesc = ${!#strings.isEmpty(description) ? #strings.trim(description.replaceAll('\s+', ' ')) : (#strings.isEmpty(siteDesc) ? '' : #strings.trim(siteDesc.replaceAll('\s+', ' ')))},
         defaultImage = ${!#strings.isEmpty(theme.config.global.og_image) ? theme.config.global.og_image : site.logo}
       "
     >
@@ -34,8 +40,9 @@
       </th:block>
 
       <th:block th:unless="${isError}">
-        <!-- 路由自己要求不收录时（如技能库里不存在或未发布的条目，状态码已是 404） -->
-        <meta name="robots" content="noindex" th:if="${noindex == true}" />
+        <!-- 路由自己要求不收录时（如技能库里不存在或未发布的条目，状态码已是 404）；
+             /page/N 这种与第一页相同的分页地址也不收录，但允许跟着链接爬 -->
+        <meta name="robots" th:if="${noindex == true or isPaged}" th:content="${isPaged ? 'noindex, follow' : 'noindex'}" />
         <!-- 文章与独立页面的 description 由 Halo 按摘要生成（它会替换掉主题输出的那一条），
              这里只负责首页与列表页；og:description 则全站生效。 -->
         <meta name="description" th:if="${!#strings.isEmpty(finalDesc)}" th:content="${finalDesc}" />
@@ -47,10 +54,20 @@
         <meta property="og:locale" content="zh_CN" />
         <link rel="canonical" th:href="${canonicalUrl}" />
 
-        <!-- 分享封面：文章封面 > 主题设置的全局封面 > 站点 Logo -->
+        <!-- 分享封面：文章封面 > 正文第一张图（文章页没有封面时，分享出去比头像/Logo 更像这篇文章） > 主题设置的全局封面 > 站点 Logo。
+             第一张图从正文 HTML 里取：只认 http(s) 和站内绝对路径，不要 svg（分享卡片要位图），超长的当作没取到。
+             切分用 Java 的 split（正则、多字符分隔符）；#strings.arraySplit 把分隔符当字符集合用，'<img' 会在每个 i/m/g 处切开 -->
         <th:block
           th:with="
-            cover = ${isArticle and post != null and !#strings.isEmpty(post.spec.cover) ? post.spec.cover : defaultImage},
+            imgParts = ${hasPost and post.content != null and post.content.content != null ? post.content.content.split('&lt;img') : null},
+            imgTail = ${imgParts != null and imgParts.length > 1 ? imgParts[1] : null},
+            imgTag = ${imgTail != null ? imgTail.split('&gt;')[0] : null},
+            srcParts = ${imgTag != null ? imgTag.split('src=&quot;') : null},
+            firstSrc = ${srcParts != null and srcParts.length > 1 ? srcParts[1].split('&quot;')[0] : null},
+            firstSrcOk = ${firstSrc != null and #strings.length(firstSrc) < 2048 and (#strings.startsWith(firstSrc, 'http') or #strings.startsWith(firstSrc, '/')) and !#strings.endsWith(#strings.toLowerCase(firstSrc), '.svg')},
+            firstImg = ${firstSrcOk ? (#strings.startsWith(firstSrc, 'http') ? firstSrc : siteUrl + (#strings.startsWith(firstSrc, '/') ? '' : '/') + firstSrc) : ''},
+
+            cover = ${isArticle and post != null and !#strings.isEmpty(post.spec.cover) ? post.spec.cover : (!#strings.isEmpty(firstImg) ? firstImg : defaultImage)},
             coverUrl = ${#strings.isEmpty(cover) ? '' : (#strings.startsWith(cover, 'http') ? cover : siteUrl + (#strings.startsWith(cover, '/') ? '' : '/') + cover)},
             logoUrl = ${#strings.isEmpty(site.logo) ? '' : (#strings.startsWith(site.logo, 'http') ? site.logo : siteUrl + (#strings.startsWith(site.logo, '/') ? '' : '/') + site.logo)}
           "

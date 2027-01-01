@@ -192,8 +192,8 @@
 
     <!-- 窄屏（<1200px）没有右栏：点下划线弹出抽屉 / 底部弹层，右下角常驻一个入口 -->
     <th:block th:if="${annoOn}">
-      <div class="anno-backdrop" id="annoBackdrop" hidden></div>
-      <aside class="anno-drawer" id="annoDrawer" aria-label="批注" hidden>
+      <div class="anno-backdrop" id="annoBackdrop" aria-hidden="true" hidden></div>
+      <aside class="anno-drawer" id="annoDrawer" role="dialog" aria-modal="true" aria-label="批注" hidden>
         <div class="anno-drawer-head"><span>批注 · <b class="anno-drawer-count">0</b> 条</span><button type="button" class="anno-drawer-close" aria-label="关闭">×</button></div>
         <div class="anno-drawer-body"></div>
       </aside>

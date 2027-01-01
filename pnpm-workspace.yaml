@@ -1,8 +1,9 @@
 packages:
   - '.'
+# 允许执行构建脚本的依赖白名单：pnpm 10.14+ 读 allowBuilds，9.x 读 onlyBuiltDependencies，两处保持一致
 allowBuilds:
-  '@parcel/watcher': set this to true or false
-  esbuild: set this to true or false
+  '@parcel/watcher': true
+  esbuild: true
 onlyBuiltDependencies:
   - esbuild
   - '@parcel/watcher'

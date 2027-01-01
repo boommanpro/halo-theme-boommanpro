@@ -31,11 +31,44 @@ FAMILIES = {
 }
 
 
+WOFF2_MAGIC = b'wOF2'
+
+
 def curl(url, dest=None):
-    cmd = ['curl', '-sS', '-L', '-m', '60', '--retry', '2', '-A', UA]
+    # -f：HTTP 4xx/5xx 直接失败。不加的话 404 页面会被当成字体写进目录，
+    # 而 --check 只看文件在不在，照样放行
+    cmd = ['curl', '-sS', '-f', '-L', '-m', '60', '--retry', '2', '-A', UA]
     if dest:
-        cmd += ['-o', dest]
+        # 先下到临时文件，校验过 woff2 魔数再换名，不留半成品
+        tmp = dest + '.part'
+        try:
+            subprocess.run(cmd + ['-o', tmp, url], capture_output=True, check=True)
+        except subprocess.CalledProcessError as e:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+            raise SystemExit('下载失败 %s：%s' % (url, e.stderr.decode('utf-8', 'replace').strip()[:200]))
+        if not is_woff2(tmp):
+            os.remove(tmp)
+            raise SystemExit('不是 woff2 文件（多半是错误页）：%s' % url)
+        os.replace(tmp, dest)
+        return None
     return subprocess.run(cmd + [url], capture_output=True, check=True).stdout
+
+
+def is_woff2(path):
+    try:
+        with open(path, 'rb') as f:
+            return f.read(4) == WOFF2_MAGIC
+    except OSError:
+        return False
+
+
+def must_search(pattern, text, what):
+    m = re.search(pattern, text)
+    if not m:
+        # Google 改了 CSS 的格式：明确报错并停在这里，fonts.css 保持原样
+        raise SystemExit('Google Fonts CSS 里没找到 %s，fonts.css 未改动' % what)
+    return m.group(1)
 
 
 def is_latin_only(unicode_range):
@@ -59,9 +92,9 @@ def main():
         css = curl(CSS_URL).decode('utf-8')
         rules, seen = [], set()
         for body in re.findall(r'@font-face\s*\{([^}]*)\}', css):
-            family = re.search(r"font-family:\s*'([^']+)'", body).group(1)
-            url = re.search(r'url\((https://[^)]+)\)', body).group(1)
-            urange = re.search(r'unicode-range:\s*([^;]+);', body).group(1).strip()
+            family = must_search(r"font-family:\s*'([^']+)'", body, 'font-family')
+            url = must_search(r'url\((https://[^)]+)\)', body, 'url()')
+            urange = must_search(r'unicode-range:\s*([^;]+);', body, 'unicode-range').strip()
             # 多个字重共用同一批可变字体文件，同一文件只写一条
             if url in seen or (family == 'JetBrains Mono' and not is_latin_only(urange)):
                 continue
@@ -91,8 +124,11 @@ def main():
                 '  unicode-range: %s;' % urange,
                 '}',
             ]
-        with open(css_path, 'w', encoding='utf-8') as f:
+        # 先写临时文件再换名：中途出错不会留下半截 fonts.css
+        tmp_path = css_path + '.tmp'
+        with open(tmp_path, 'w', encoding='utf-8') as f:
             f.write('\n'.join(lines) + '\n')
+        os.replace(tmp_path, css_path)
         print('写入 %d 个字体切片' % len(rules))
 
     with open(css_path, encoding='utf-8') as f:
@@ -100,7 +136,11 @@ def main():
     missing = [u for u in refs if not os.path.exists(os.path.join(OUT_DIR, u))]
     if missing:
         sys.exit('缺失字体文件：%s' % missing[:5])
-    print('校验通过：%d 个字体文件齐全' % len(refs))
+    # 文件在但不是 woff2（以前没加 -f 时可能把错误页存成了 .woff2）
+    broken = [u for u in refs if not is_woff2(os.path.join(OUT_DIR, u))]
+    if broken:
+        sys.exit('不是 woff2 的文件（请重新拉取）：%s' % broken[:5])
+    print('校验通过：%d 个字体文件齐全且为 woff2' % len(refs))
 
 
 if __name__ == '__main__':

@@ -10,9 +10,11 @@
   xmlns:th="https://www.thymeleaf.org"
 >
   <th:block th:fragment="content">
-    <!-- 本地 vendor 依赖（锁定版本，避免 CDN 可用性/供应链风险） -->
-    <script th:src="@{/assets/vendor/marked@12.0.2.min.js}"></script>
-    <script th:src="@{/assets/vendor/highlight@11.9.0.min.js}"></script>
+    <!-- 本地 vendor 依赖（锁定版本，避免 CDN 可用性/供应链风险）。
+         defer：两者只在页面底部的脚本里用，且 init 挂在 DOMContentLoaded 上（defer 脚本先于它执行），
+         不该阻塞其后的正文渲染 -->
+    <script defer th:src="@{/assets/vendor/marked@12.0.2.min.js}"></script>
+    <script defer th:src="@{/assets/vendor/highlight@11.9.0.min.js}"></script>
 
     <style>
       /* ---------- 纸墨风 Skill 中心（全部使用主题 CSS 变量，自动适配深浅色） ---------- */
@@ -858,8 +860,6 @@
     <div class="sk-toast" id="skToast"></div>
 
     <script>
-      marked.setOptions({ breaks: true, gfm: true });
-
       const API_BASE = '/showcase-api';
       // 页面自己的标题（如「Skill · 技能库 · boommanpro」）；进入某个视图时会改掉 document.title，
       // 回到技能列表时还原。站点名取最后一个「·」分段，拼到各视图标题的末尾，与服务器输出的 <title> 一致
@@ -1007,6 +1007,10 @@
 
       async function init() {
         try {
+          // marked 现在是 defer 加载：在这里（DOMContentLoaded）配置，它已经就位；没加载到就退回纯文本渲染
+          if (window.marked && typeof marked.setOptions === 'function') {
+            marked.setOptions({ breaks: true, gfm: true });
+          }
           const [catsData, skillsData] = await Promise.all([
             fetch(API_BASE + '/categories').then(r => r.json()).catch(() => []),
             fetch(API_BASE + '/skills').then(r => r.json()).catch(() => [])
@@ -1044,7 +1048,10 @@
       }
 
       // ---------- 列表 ----------
+      // 列表是同步渲染的，但也要推进 viewSeq：从详情/提示词（请求还在路上）快速返回列表时，
+      // 让晚到的响应在 seq !== viewSeq 处停下，不然会把列表覆盖成详情，地址栏却是 /skill
       function renderSkillList(categoryFilter) {
+        ++viewSeq;
         currentCategory = categoryFilter || '';
         let skills = currentCategory ? allSkills.filter(s => s.category === currentCategory) : allSkills;
         const search = currentSearch.toLowerCase();
@@ -1151,19 +1158,41 @@
 
       async function ensurePromptsLoaded() {
         if (promptTopics && allPrompts) return;
-        const [topicsData, promptsData] = await Promise.all([
-          fetch(API_BASE + '/prompt-topics').then(r => r.json()).catch(() => []),
-          fetch(API_BASE + '/prompts').then(r => r.json()).catch(() => [])
+        const [topicsRes, promptsRes] = await Promise.all([
+          fetch(API_BASE + '/prompt-topics'),
+          fetch(API_BASE + '/prompts')
         ]);
-        promptTopics = topicsData || [];
-        allPrompts = promptsData || [];
+        // 404 当作「一条都没有」；其他失败抛出去且不写缓存，下次进提示词视图会重新请求，
+        // 而不是把失败结果缓存成空列表、刷新前一直显示「暂无提示词」
+        if (topicsRes.status === 404 || promptsRes.status === 404) {
+          promptTopics = [];
+          allPrompts = [];
+          return;
+        }
+        if (!topicsRes.ok || !promptsRes.ok) throw new Error('prompts load failed: ' + topicsRes.status + '/' + promptsRes.status);
+        const [topicsData, promptsData] = await Promise.all([topicsRes.json(), promptsRes.json()]);
+        promptTopics = Array.isArray(topicsData) ? topicsData : [];
+        allPrompts = Array.isArray(promptsData) ? promptsData : [];
       }
 
       async function renderPromptList(topic) {
         const seq = ++viewSeq;
         currentPromptTopic = topic || '';
         showLoading();
-        await ensurePromptsLoaded();
+        try {
+          await ensurePromptsLoaded();
+        } catch (e) {
+          if (seq !== viewSeq) return;
+          setTabTitle('提示词 · 技能库');
+          // 重试直接走 handleRoute：navigateTo 发现目标就是当前地址会直接返回
+          updateContent(`
+            <div class="sk-head">
+              <h2 class="sk-title">提示词</h2>
+              ${renderTopSwitch('prompts')}
+            </div>
+            <div class="sk-empty"><p>提示词加载失败</p><button class="sk-btn" onclick="handleRoute('/prompts')">重试</button></div>`);
+          return;
+        }
         if (seq !== viewSeq) return;
         let prompts = currentPromptTopic ? allPrompts.filter(p => p.topic === currentPromptTopic) : allPrompts;
         const search = currentSearch.toLowerCase();
@@ -1538,7 +1567,10 @@
                     </div>
                     <div class="sk-viewer" id="sk-viewer"><div class="sk-viewer-empty" style="padding:20px;">加载中…</div></div>
                   </div>`
-                : `<iframe class="sk-iframe" src="${zipUrl}" title="${escapeHtml(skill.displayName || skillName)} 演示"></iframe>`}
+                // 与下面 externalUrl 的处理一致：先过 isSafeUrl 再 escapeHtmlAttr，previewUrl 来自接口数据
+                : (isSafeUrl(zipUrl)
+                  ? `<iframe class="sk-iframe" src="${escapeHtmlAttr(zipUrl)}" title="${escapeHtml(skill.displayName || skillName)} 演示"></iframe>`
+                  : `<div class="sk-empty"><p>演示站地址无效</p></div>`)}
             `);
             attachInstallEvents();
             if (isHub) loadSkillHubTree(skill);

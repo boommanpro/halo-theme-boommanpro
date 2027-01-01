@@ -6,15 +6,18 @@ on:
   pull_request:
     branches: [main]
 
+# Action 按 commit 固定：@v4 这类可变 tag 一旦被劫持，就能在流水线里执行任意代码。
+# 升级时把 SHA 和注释里的版本号一起改（Dependabot 也是按这个注释形式识别的）。
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
           cache: pnpm
@@ -31,3 +34,7 @@ jobs:
           test -f templates/assets/dist/main.js
           grep -q "version:" theme.yaml
           echo "build ok"
+
+      # 字体：fonts.css 引用的切片都在、且都是 woff2（sync-fonts.py 以前没加 -f，错误页可能被存成 .woff2）
+      - name: Check self-hosted fonts
+        run: pnpm run fonts:check

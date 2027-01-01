@@ -36,20 +36,30 @@ function initPostExtras() {
 document.documentElement.dataset.jsReady = '1';
 
 function boot() {
-  initTheme();
-  initProgress();
-  initReveal();
-  initNavDrop();
-  initHomeSkills();
-  initToc();
-  // 正文增强：提示组件和代码块先改 DOM，批注再按改完后的正文定位段落
-  initCallouts();
-  initCodeBlocks();
-  initHighlight();
-  initPostExtras();
-  initSearch();
-  initPicks();
-  initAvatar();
+  // 顺序有意义（正文增强那段见下面的注释），但彼此不连坐：任何一个初始化抛错，
+  // 后面的照常执行，正文始终可读——否则一处异常等于整页的交互全没
+  [
+    initTheme,
+    initProgress,
+    initReveal,
+    initNavDrop,
+    initHomeSkills,
+    initToc,
+    // 正文增强：提示组件和代码块先改 DOM，批注再按改完后的正文定位段落
+    initCallouts,
+    initCodeBlocks,
+    initHighlight,
+    initPostExtras,
+    initSearch,
+    initPicks,
+    initAvatar
+  ].forEach((init) => {
+    try {
+      init();
+    } catch (e) {
+      console.error('[theme] init failed:', init.name, e);
+    }
+  });
 }
 
 if (document.readyState === 'loading') {

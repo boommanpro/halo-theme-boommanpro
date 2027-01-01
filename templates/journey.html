@@ -8,7 +8,10 @@
   xmlns:th="https://www.thymeleaf.org"
 >
   <th:block th:fragment="content">
-    <link rel="stylesheet" th:href="@{/plugins/JourneyHome/assets/street.css}" />
+    <!-- 插件的静态文件现在会被浏览器缓存一年（nginx 不再追加 no-cache），所以也要带版本号，
+         不然插件升级后老访客还会用旧文件。主题模板里拿不到插件自己的版本号，先跟主题版本走；
+         只升级插件时记得顺手发一个主题版本 -->
+    <link rel="stylesheet" th:href="@{/plugins/JourneyHome/assets/street.css(v=${theme.spec.version})}" />
 
     <style>
       /* ============================================================
@@ -58,7 +61,7 @@
       </div>
     </section>
 
-    <script type="module" th:src="@{/plugins/JourneyHome/assets/street.js}"></script>
+    <script type="module" th:src="@{/plugins/JourneyHome/assets/street.js(v=${theme.spec.version})}"></script>
 
     <script>
       // street.js 异步生成 .scene-caption（建筑数 / 归档入口 / 时段），

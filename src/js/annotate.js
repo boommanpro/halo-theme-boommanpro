@@ -144,6 +144,8 @@ export async function initAnnotate() {
   let page = 1;
   let hasNext = false;
   let draft = null; // { card, marks, naturalTop, anchor }
+  // 抽屉打开前的焦点：关闭时还回去（键盘 / 读屏用户不会「消失」在背景里）
+  let drawerReturnFocus = null;
   let activeId = null;
   let resizeTimer = null;
   let showSolved = false; // 右栏顶部「未解决 / 全部」
@@ -520,20 +522,34 @@ export async function initAnnotate() {
     }
     drawer.querySelector('.anno-drawer-count').textContent = String(mode === 'all' ? visible().length : (ids || []).length);
     drawer.dataset.mode = mode;
+    // 抽屉开着时重填（发了回复后 renderAll 会再来一次）：原先聚焦的按钮已随旧内容移除，
+    // 把焦点收回抽屉头部，下面的 Tab 循环才有起点（草稿模式由 openDraft 随后把焦点交给输入框）
+    if (drawer.classList.contains('is-open') && !drawer.contains(document.activeElement)) {
+      const close = drawer.querySelector('.anno-drawer-close');
+      if (close) close.focus({ preventScroll: true });
+    }
   }
 
-  function openDrawer(mode, ids) {
+  function openDrawer(mode, ids, returnTo) {
     if (!drawer) return;
+    // 已经开着（比如从「全部」切到草稿）就不重记，否则焦点会记成抽屉里的按钮
+    if (!drawer.classList.contains('is-open')) {
+      drawerReturnFocus = returnTo || (document.activeElement !== document.body ? document.activeElement : null);
+    }
     fillDrawer(mode, ids);
     drawer.hidden = false;
     backdrop.hidden = false;
     drawer.classList.add('is-open');
     backdrop.classList.add('is-open');
     document.documentElement.classList.add('anno-lock');
+    // 焦点进抽屉：草稿模式下 openDraft 随后会把焦点交给输入框
+    const close = drawer.querySelector('.anno-drawer-close');
+    if (close) close.focus({ preventScroll: true });
   }
 
   function closeDrawer() {
     if (!drawer) return;
+    const wasOpen = drawer.classList.contains('is-open');
     drawer.classList.remove('is-open');
     backdrop.classList.remove('is-open');
     document.documentElement.classList.remove('anno-lock');
@@ -543,6 +559,12 @@ export async function initAnnotate() {
         backdrop.hidden = true;
       }
     }, 240);
+    if (!wasOpen) return;
+    const back = drawerReturnFocus;
+    drawerReturnFocus = null;
+    if (back && back.isConnected && typeof back.focus === 'function' && !drawer.contains(back)) {
+      back.focus({ preventScroll: true });
+    }
   }
 
   // ---------- 事件 ----------
@@ -556,7 +578,7 @@ export async function initAnnotate() {
     if (mark) {
       const id = mark.dataset.anno;
       if (isPane()) activate(id);
-      else openDrawer('one', [id]);
+      else openDrawer('one', [id], mark);
       return;
     }
 
@@ -643,7 +665,13 @@ export async function initAnnotate() {
     document.querySelectorAll(`.anno[data-anno="${id}"], .anno-card[data-anno="${id}"]`).forEach((x) => x.classList.remove('is-hover'));
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeDrawer(); closeDraft(); }
+    if (e.key === 'Escape') {
+      // 焦点在评论表单里且已经写了字：Esc 不动它（想关别的却一键丢稿最气人）；空表单照常关闭
+      const form = e.target && e.target.closest && e.target.closest('form');
+      if (form && Array.from(form.querySelectorAll('textarea, input')).some((f) => f.value.trim())) return;
+      closeDrawer();
+      closeDraft();
+    }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.anno[data-anno]')) {
       e.preventDefault();
       e.target.click();
@@ -684,6 +712,19 @@ export async function initAnnotate() {
   if (hint) hint.before(make(filterHtml()));
   const closeBtn = drawer && drawer.querySelector('.anno-drawer-close');
   if (closeBtn) closeBtn.before(make(filterHtml()));
+  // 抽屉是模态的：Tab 在抽屉里循环，不跑到背后的正文去（抽屉每次填充内容都不同，所以每次按键时现算）
+  if (drawer) {
+    drawer.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const items = drawer.querySelectorAll('a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const inside = drawer.contains(document.activeElement);
+      if (e.shiftKey && (!inside || document.activeElement === first)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (!inside || document.activeElement === last)) { e.preventDefault(); first.focus(); }
+    });
+  }
 
   // 启动
   pane.hidden = false;
