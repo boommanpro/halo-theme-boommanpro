@@ -21,7 +21,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR = os.path.join(HERE, '..', 'templates', 'assets', 'fonts')
 CSS_URL = ('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700;900'
-           '&family=JetBrains+Mono:wght@400;500;700&display=optional')
+           '&family=JetBrains+Mono:wght@400;500;700&display=fallback')
 UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36')
 # family -> (目录名, 可变字重范围)
@@ -110,8 +110,9 @@ def main():
             '/* 由 scripts/sync-fonts.py 生成，请勿手改。',
             '   Noto Serif SC（SIL OFL 1.1）按 unicode-range 切片：标题用到哪些汉字，才下载对应的片；',
             '   多个字重共用同一批可变字体文件。',
-            '   font-display 用 optional：字体在首帧前就绪才用，否则本页一直用系统回退字体，不再「先画回退、',
-            '   到货后再换一遍」——swap 在多页站点里等于每次开页标题和日期都跳一下。 */',
+            '   font-display 用 fallback：先等字体 100ms，等得到就用它画首帧（老访客从缓存取，几毫秒就到）；',
+            '   等不到先画系统回退字体，字体到了再换上。不用 swap，它每次开页都「先回退、再换一遍」，标题和日期跳一下；',
+            '   也不用 optional，它在机器忙、字体超过 100ms 才到时会把整页锁死在回退字体，翻页时刊名忽宽忽窄。 */',
         ]
         for family, folder, name, weight, urange, _ in rules:
             lines += [
@@ -119,7 +120,7 @@ def main():
                 '  font-family: "%s";' % family,
                 '  font-style: normal;',
                 '  font-weight: %s;' % weight,
-                '  font-display: optional;',
+                '  font-display: fallback;',
                 '  src: url("%s/%s") format("woff2");' % (folder, name),
                 '  unicode-range: %s;' % urange,
                 '}',

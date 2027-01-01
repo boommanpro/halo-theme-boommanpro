@@ -243,18 +243,79 @@ img {
 }
 
 // ---------- 页面间过渡（跨文档 View Transition）----------
-// 整页跳转默认是「旧页消失 → 新页出现」的硬切。这里让浏览器保留旧页的快照，等新页画好后交叉淡入，
-// 中间不再露出空白。Chrome / Edge 126+、Safari 18.2+ 支持，其余浏览器原样硬切，不需要脚本。
+// 整页跳转默认是「旧页消失 → 新页出现」的硬切。这里让浏览器保留旧页，等新页画好再交接，
+// 中间不露出空白。Chrome / Edge 126+、Safari 18.2+ 支持，其余浏览器原样硬切，不需要脚本。
 // 两页都要声明才生效；地址栏输入、书签、刷新不走过渡。跟随系统「减弱动态效果」时关闭。
+//
+// 不用浏览器默认的交叉淡入：那是把旧页和新页整屏叠在一起、各自半透明地互相透出
+// （「文章」压着「拾贝」、列表行压着卡片，刊名和导航也跟着发虚），看起来就是「切换时闪一下」。改成：
+//   1. 顶部信息条、报头、导航各算一组——两页里它们本来一样，直接换成新版，不淡入、不位移，始终清晰；
+//   2. 其余内容（正文区、页脚）旧的一律立刻撤掉，只露出纸色底，新内容在上面 0.16s 淡入。
+//      只有「新内容出现」这一件事，没有新旧叠影，也没有整页一起变淡。
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
     navigation: auto;
   }
 
-  // 默认交叉淡入 0.25s，收紧到 0.16s，免得跳转显得拖沓
-  ::view-transition-old(root),
+  // 给页面骨架各起一个名字，把它们从整页（root）快照里拆出来。
+  // 同一页里每个名字只能用在一个元素上，所以是三条而不是一条公共规则
+  .utility-bar {
+    view-transition-name: site-utility;
+  }
+
+  .masthead {
+    view-transition-name: site-masthead;
+  }
+
+  .site-nav {
+    view-transition-name: site-nav;
+  }
+
+  // 整页：旧的立刻撤掉；底色沿用主题的纸色（深色主题自动是深纸色），
+  // 否则 root 快照透明后会直接透出下面的新文档，等于没有淡入
+  ::view-transition-group(root) {
+    background: var(--bg);
+  }
+
+  ::view-transition-old(root) {
+    animation: none;
+    opacity: 0;
+  }
+
   ::view-transition-new(root) {
-    animation-duration: 0.16s;
+    animation: vt-page-in 0.16s ease-out;
+    // 浏览器默认给新旧快照用 plus-lighter（叠加相加），这里新内容要盖在底色上正常淡入
+    mix-blend-mode: normal;
+  }
+
+  // 页面骨架：新快照直接顶上（不淡入），旧快照不再显示；分组本身也不做位置 / 尺寸的过渡，
+  // 否则从滚动过的页面跳过来时，吸顶的导航条会从屏幕顶端「滑」回报头下面
+  ::view-transition-group(site-utility),
+  ::view-transition-group(site-masthead),
+  ::view-transition-group(site-nav),
+  ::view-transition-old(site-utility),
+  ::view-transition-old(site-masthead),
+  ::view-transition-old(site-nav),
+  ::view-transition-new(site-utility),
+  ::view-transition-new(site-masthead),
+  ::view-transition-new(site-nav) {
+    animation: none;
+  }
+
+  ::view-transition-old(site-utility),
+  ::view-transition-old(site-masthead),
+  ::view-transition-old(site-nav) {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-page-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
   }
 }
 
