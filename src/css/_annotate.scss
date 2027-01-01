@@ -1,0 +1,652 @@
+// ============================================================
+// ② 批注：Word 式右侧批注栏
+//   布局：≥1200px 右栏 = 目录（上）+ 批注（下），正文列保持原宽度；<1200px 批注走抽屉 / 底部弹层
+//   正文里的标记 .anno / 划词按钮 .anno-pill / 右栏 .anno-pane / 卡片 .anno-card / 抽屉 .anno-drawer / 入口 .anno-fab
+// ============================================================
+
+// ---------- 布局 ----------
+@media (min-width: 1200px) {
+  // 右栏从 220–240 放宽到 310（目录 + 批注叠放）。容器和首页 / 列表页一样宽：
+  // 正文贴容器左边，右栏贴容器右边，中间的空隙随屏幕伸缩，最窄 --rail-gap
+  .post-layout.has-anno {
+    --toc-width: 310px;
+    --rail-gap: clamp(36px, 4vw, 56px);
+    grid-template-columns: minmax(0, var(--post-measure)) minmax(var(--rail-gap), 1fr) var(--toc-width);
+    grid-template-areas:
+      "article . toc"
+      "article . anno";
+    grid-template-rows: auto 1fr;
+    column-gap: 0;
+    row-gap: 0;
+
+    > article {
+      grid-area: article;
+    }
+
+    > .post-toc {
+      grid-area: toc;
+    }
+
+    > .anno-pane {
+      grid-area: anno;
+    }
+
+    // 目录关掉时右栏只有批注
+    &.post-layout--single {
+      grid-template-areas: "article . anno";
+      grid-template-rows: 1fr;
+    }
+
+    // 堆叠后目录不再吸顶（吸顶会在滚动时盖住批注卡片），标题行多了个收起箭头
+    > .post-toc {
+      position: static;
+      max-height: none;
+      overflow: visible;
+      margin-bottom: 8px;
+    }
+
+    > .post-toc .toc-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toc-caret {
+      display: inline-block;
+      font-size: 13px;
+      line-height: 1;
+      color: var(--ink-3);
+      transition: transform 0.2s;
+    }
+
+    > .post-toc:not([open]) .toc-caret {
+      transform: rotate(-90deg);
+    }
+
+    // 目录很长时不让它把批注推得太远
+    .toc-list {
+      max-height: min(52vh, 520px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+  }
+}
+
+// ---------- 「未解决 / 全部」切换（右栏顶部、抽屉头部、全文批注页签各一份） ----------
+.anno-filter {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  letter-spacing: 0;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.anno-filter-btn {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  line-height: 1;
+  color: var(--ink-3);
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 9px;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+  white-space: nowrap;
+
+  b {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    margin-left: 2px;
+  }
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  &.is-active {
+    color: var(--accent-ink);
+    background: var(--accent-soft);
+  }
+}
+
+.anno-hint[hidden] {
+  display: none;
+}
+
+.anno-pane-head .anno-filter {
+  margin-left: auto;
+}
+
+.anno-drawer-head .anno-filter {
+  margin-left: auto;
+  margin-right: 10px;
+}
+
+// 全文批注页签里的那一份单独占一行
+.anno-summary > .anno-filter {
+  margin-bottom: 12px;
+}
+
+// 目录的收起箭头只在右栏模式出现；窄屏目录和原来一模一样
+.toc-caret {
+  display: none;
+}
+
+// ---------- 正文里的标记 ----------
+// 每条批注按评论者一个颜色：作者 = 朱砂，其他人按顺序取调色板。
+// 默认只有下划线；悬停 / 选中时把这段文字框住。
+.post-content .anno {
+  --c: var(--ink-3);
+  color: inherit;
+  background: transparent;
+  border-bottom: 2px solid var(--c);
+  padding-bottom: 1px;
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+
+  &:focus-visible {
+    outline: 2px solid var(--c);
+    outline-offset: 2px;
+  }
+
+  &.is-author {
+    --c: var(--accent);
+  }
+
+  &.c-1 {
+    --c: #3b6c8f;
+  }
+
+  &.c-2 {
+    --c: #2f7d64;
+  }
+
+  &.c-3 {
+    --c: #6f4b84;
+  }
+
+  &.c-4 {
+    --c: #a8760b;
+  }
+
+  // 同一段里有多条批注时，第二条起用虚线，避免两条实线叠在一起分不清
+  &.is-dashed {
+    border-bottom-style: dashed;
+  }
+
+  // 已解决的只在切到「全部」时出现：虚线 + 淡化
+  &.is-solved {
+    border-bottom-style: dotted;
+    opacity: 0.5;
+  }
+
+  &:hover,
+  &.is-hover {
+    background: color-mix(in srgb, var(--c) 10%, transparent);
+  }
+
+  // 选中（点卡片或点下划线）：框住
+  &.is-active {
+    background: color-mix(in srgb, var(--c) 12%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 55%, transparent);
+    border-bottom-color: transparent;
+    border-radius: 2px;
+  }
+}
+
+[data-theme="dark"] .post-content .anno {
+  &.c-1 {
+    --c: #7fb0d0;
+  }
+
+  &.c-2 {
+    --c: #7cc5a6;
+  }
+
+  &.c-3 {
+    --c: #c0a0d4;
+  }
+
+  &.c-4 {
+    --c: #d9a93f;
+  }
+}
+
+// 正在划选、还没提交的文字
+.post-content .anno-sel {
+  color: inherit;
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1.5px var(--accent);
+  border-radius: 2px;
+  padding: 1px 0;
+}
+
+// 划词后浮出的「批注」按钮
+.anno-pill {
+  position: absolute;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 11px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: #fcf9f2;
+  // 深色模式下 --ink 是浅色，这里固定用墨色
+  background: #1c1917;
+  border: 1px solid #1c1917;
+  border-radius: 999px;
+  box-shadow: 0 6px 16px -8px rgba(23, 19, 15, 0.6);
+  cursor: pointer;
+  white-space: nowrap;
+  animation: pill-in 0.18s ease;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+@keyframes pill-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// ---------- 右栏 ----------
+// 卡片按所评段落的位置纵向排布，重叠时往下顺延（同 Word 的页边批注）。
+.anno-pane {
+  position: relative;
+  align-self: start;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--ink);
+  display: none;
+}
+
+@media (min-width: 1200px) {
+  .post-layout.has-anno > .anno-pane {
+    display: block;
+    // 一条竖线把目录和批注串起来，高度跟着最后一张卡片走
+    border-left: 1px solid var(--line-strong);
+    padding-left: 20px;
+  }
+}
+
+.anno-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 0 12px;
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+
+  b {
+    font-family: var(--font-mono);
+    color: var(--accent-ink);
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+}
+
+.anno-pane-head .anno-hint {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  opacity: 0.8;
+}
+
+.anno-pane-body {
+  position: relative;
+}
+
+.anno-more {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 6px 0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--accent-ink);
+  background: none;
+  border: 1px dashed var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+// ---------- 卡片（右栏 / 抽屉 / 全文批注页签共用） ----------
+.anno-card {
+  --c: var(--ink-3);
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--c);
+  border-radius: 4px;
+  padding: 12px 12px 10px 13px;
+  box-shadow: 0 10px 24px -18px rgba(23, 19, 15, 0.45);
+  transition: box-shadow 0.15s, border-color 0.15s;
+
+  &.is-author {
+    --c: var(--accent);
+  }
+
+  &.c-1 {
+    --c: #3b6c8f;
+  }
+
+  &.c-2 {
+    --c: #2f7d64;
+  }
+
+  &.c-3 {
+    --c: #6f4b84;
+  }
+
+  &.c-4 {
+    --c: #a8760b;
+  }
+
+  &.is-draft {
+    border-style: dashed;
+    border-left-style: solid;
+    border-left-color: var(--accent);
+  }
+
+  // 卡片到段落之间的细引线
+  &::before {
+    content: "";
+    position: absolute;
+    right: 100%;
+    top: 16px;
+    width: 44px;
+    border-top: 1px dotted color-mix(in srgb, var(--c) 60%, transparent);
+  }
+
+  &:hover {
+    border-color: var(--line-strong);
+    border-left-color: var(--c);
+  }
+
+  &.is-active {
+    border-color: var(--c);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 20%, transparent), 0 10px 24px -18px rgba(23, 19, 15, 0.45);
+  }
+
+  &.is-solved {
+    opacity: 0.68;
+  }
+}
+
+[data-theme="dark"] .anno-card {
+  &.c-1 {
+    --c: #7fb0d0;
+  }
+
+  &.c-2 {
+    --c: #7cc5a6;
+  }
+
+  &.c-3 {
+    --c: #c0a0d4;
+  }
+
+  &.c-4 {
+    --c: #d9a93f;
+  }
+}
+
+// 卡片里颜色由卡片自己负责，评论项不再画竖线
+.anno-card > .c-item {
+  border-left: 0;
+  padding-left: 0;
+}
+
+// 被划选的那句话
+.anno-quote {
+  margin: 0 0 8px;
+  padding-left: 9px;
+  border-left: 2px solid var(--c);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+
+  &.is-lost {
+    opacity: 0.8;
+  }
+}
+
+.anno-lost {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--accent-ink);
+}
+
+.anno-card .c-form {
+  margin-top: 8px;
+}
+
+// 抽屉、全文批注页签里的卡片：静态排布，占满宽度
+.anno-drawer .anno-card,
+.anno-summary .anno-card {
+  position: static;
+  margin-bottom: 12px;
+
+  &::before {
+    display: none;
+  }
+}
+
+.anno-summary .anno-card .c-act[data-act="locate"] {
+  color: var(--accent-ink);
+}
+
+// ---------- 窄屏：右侧抽屉（平板）/ 底部弹层（手机） ----------
+.anno-drawer {
+  position: fixed;
+  z-index: 410;
+  display: none;
+  flex-direction: column;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: -18px 0 40px -24px rgba(23, 19, 15, 0.5);
+
+  &[hidden] {
+    display: none;
+  }
+
+  &.is-open {
+    display: flex;
+  }
+}
+
+@media (min-width: 720px) and (max-width: 1199px) {
+  .anno-drawer.is-open {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 340px;
+    border-left: 1px solid var(--line);
+    animation: drawer-in 0.22s ease;
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(16px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (max-width: 719px) {
+  .anno-drawer.is-open {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 78vh;
+    border-top: 1px solid var(--line-strong);
+    border-radius: 12px 12px 0 0;
+    animation: sheet-in 0.24s ease;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.anno-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 10px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+  border-bottom: 1px solid var(--line);
+
+  b {
+    font-family: var(--font-mono);
+    color: var(--accent-ink);
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+}
+
+.anno-drawer-close {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 3px;
+
+  &:hover {
+    color: var(--ink);
+    background: var(--row-hover);
+  }
+}
+
+.anno-drawer-body {
+  padding: 12px 14px 18px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.anno-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  background: rgba(28, 25, 23, 0.35);
+  display: none;
+
+  &.is-open {
+    display: block;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+[data-theme="dark"] .anno-backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+// 抽屉打开时页面不滚动
+html.anno-lock {
+  overflow: hidden;
+}
+
+// 窄屏：常驻一个「批注 N」入口，有批注才出现；放在「返回顶部」按钮上方
+.anno-fab {
+  position: fixed;
+  right: clamp(16px, 3vw, 36px);
+  bottom: calc(clamp(16px, 3vw, 36px) + 52px);
+  z-index: 40;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  box-shadow: 0 10px 24px -14px rgba(23, 19, 15, 0.5);
+  cursor: pointer;
+
+  &[hidden] {
+    display: none;
+  }
+
+  b {
+    color: var(--accent-ink);
+    font-weight: 500;
+  }
+}
+
+@media (max-width: 1199px) {
+  .anno-fab:not([hidden]) {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 720px) {
+  .anno-fab {
+    right: 12px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px) + 56px);
+  }
+}

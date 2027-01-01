@@ -22,17 +22,22 @@
       older = ${position >= 0 && position + 1 < #lists.size(siblings) ? siblings[position + 1] : null},
       newer = ${position > 0 ? siblings[position - 1] : null},
       relatedCount = ${theme.config.post.related_count instanceof T(java.lang.Number) ? theme.config.post.related_count.intValue() : 3},
+      bundledAvatar = @{/assets/avatar/avatar.jpg},
+      authorAvatar = ${theme.config.about.avatar != null && !#strings.isEmpty(theme.config.about.avatar) ? theme.config.about.avatar : bundledAvatar},
+      authorName = ${post.spec.owner},
       categoryPeers = ${!#lists.isEmpty(post.categories) ? (postFinder.listByCategory(1, 0, post.categories[0].metadata.name).items ?: {}).?[#root.siblingNames.contains(#this.metadata.name)].?[#this.metadata.name != #root.post.metadata.name] : null},
       related = ${!#lists.isEmpty(categoryPeers) ? categoryPeers : siblings.?[#this.metadata.name != #root.post.metadata.name]},
       showComment = ${(theme.config.global.comment_enabled == null or theme.config.global.comment_enabled)
         and (post.spec.allowComment == null or post.spec.allowComment)
         and pluginFinder.available('PluginCommentWidget')},
+      annoOn = ${showComment and (theme.config.post.anno_enabled == null or theme.config.post.anno_enabled)},
+      themeComments = ${annoOn and theme.config.post.comment_style != 'widget'},
       postUrl = ${(#strings.endsWith(site.url, '/') ? #strings.substring(site.url, 0, #strings.length(site.url) - 1) : site.url) + post.status.permalink},
       updated = ${post.status.lastModifyTime != null and T(java.time.Duration).between(post.spec.publishTime, post.status.lastModifyTime).toHours() >= 24}
     "
   >
     <div class="container">
-      <div class="post-layout" th:classappend="${theme.config.post.toc_enabled != null and !theme.config.post.toc_enabled ? 'post-layout--single' : ''}">
+      <div class="post-layout" th:classappend="${(theme.config.post.toc_enabled != null and !theme.config.post.toc_enabled ? 'post-layout--single' : '') + (annoOn ? ' has-anno' : '')}">
         <!-- 正文 -->
         <article>
           <header>
@@ -111,26 +116,89 @@
             </div>
           </div>
 
-          <!-- 评论：仅在「评论组件」插件可用且文章允许评论时渲染，避免留下一个空标题 -->
+          <!-- 评论：仅在「评论组件」插件可用且文章允许评论时渲染，避免留下一个空标题。
+               开了批注时分成「文末评论 / 全文批注」两个页签；文末评论默认由主题渲染（和批注同一套样式），
+               主题设置里可以改回官方评论组件 -->
           <div class="post-comment" th:if="${showComment}">
-            <div class="related-title">评论</div>
-            <div id="comment">
-              <halo:comment
-                group="content.halo.run"
-                kind="Post"
-                th:attr="name=${post.metadata.name}"
-              />
+            <th:block th:if="${!annoOn}">
+              <div class="related-title">评论</div>
+              <div id="comment">
+                <halo:comment
+                  group="content.halo.run"
+                  kind="Post"
+                  th:attr="name=${post.metadata.name}"
+                />
+              </div>
+              <noscript>
+                <p class="c-empty">评论功能需要启用 JavaScript。</p>
+              </noscript>
+            </th:block>
+            <div class="cw" th:if="${annoOn}">
+              <div class="cw-tabs" role="tablist" aria-label="评论">
+                <button type="button" class="cw-tab is-active" role="tab" aria-selected="true" data-tab="end">文末评论<span class="n" data-cw-count="end"></span></button>
+                <button type="button" class="cw-tab" role="tab" aria-selected="false" data-tab="anno">全文批注<span class="n" data-cw-count="anno"></span></button>
+              </div>
+              <div class="cw-panel is-active" data-panel="end">
+                <th:block th:if="${themeComments}">
+                  <div
+                    class="cw-list"
+                    th:attr="data-group='content.halo.run', data-kind='Post', data-name=${post.metadata.name}, data-author=${post.owner != null ? post.owner.displayName : ''}, data-author-avatar=${authorAvatar}"
+                  ></div>
+                </th:block>
+                <th:block th:unless="${themeComments}">
+                  <div
+                    id="comment"
+                    th:attr="data-group='content.halo.run', data-kind='Post', data-name=${post.metadata.name}"
+                  >
+                    <halo:comment
+                      group="content.halo.run"
+                      kind="Post"
+                      th:attr="name=${post.metadata.name}"
+                    />
+                  </div>
+                </th:block>
+              </div>
+              <div class="cw-panel" data-panel="anno">
+                <div class="anno-summary" id="annoSummary"></div>
+              </div>
             </div>
+            <noscript>
+              <p class="c-empty">评论和批注功能需要启用 JavaScript。</p>
+            </noscript>
           </div>
         </article>
 
-        <!-- 目录：桌面侧栏 / 移动端折叠面板 -->
+        <!-- 目录：桌面侧栏 / 移动端折叠面板。开了批注时和批注栏同在右栏：目录在上、批注在下 -->
         <details class="post-toc" id="postToc" th:if="${theme.config.post.toc_enabled == null or theme.config.post.toc_enabled}" open>
-          <summary class="toc-title">目录</summary>
+          <summary class="toc-title"><span>目录</span><span class="toc-caret" aria-hidden="true">▾</span></summary>
           <div class="toc-list"></div>
         </details>
+
+        <!-- 批注栏：卡片按所评段落排布，由脚本填内容；没有脚本时不出现 -->
+        <section
+          class="anno-pane"
+          id="annoPane"
+          th:if="${annoOn}"
+          hidden
+          aria-label="批注"
+          th:attr="data-post=${post.metadata.name}, data-author=${post.owner != null ? post.owner.displayName : ''}, data-author-name=${authorName}, data-author-avatar=${authorAvatar}"
+        >
+          <div class="anno-pane-head"><span>批注 <b class="anno-count">0</b></span><span class="anno-hint">划选正文即可批注</span></div>
+          <div class="anno-pane-body"></div>
+          <button type="button" class="anno-more" hidden>更多批注</button>
+        </section>
       </div>
     </div>
+
+    <!-- 窄屏（<1200px）没有右栏：点下划线弹出抽屉 / 底部弹层，右下角常驻一个入口 -->
+    <th:block th:if="${annoOn}">
+      <div class="anno-backdrop" id="annoBackdrop" hidden></div>
+      <aside class="anno-drawer" id="annoDrawer" aria-label="批注" hidden>
+        <div class="anno-drawer-head"><span>批注 · <b class="anno-drawer-count">0</b> 条</span><button type="button" class="anno-drawer-close" aria-label="关闭">×</button></div>
+        <div class="anno-drawer-body"></div>
+      </aside>
+      <button type="button" class="anno-fab" id="annoFab" hidden>批注 <b class="anno-fab-count">0</b></button>
+    </th:block>
   </th:block>
 
   <!-- 拾贝条目的标题区：由 modules/picks.html 的 linked 调用，心得（noteText）、原文地址（link）和来源域名（host）来自它 -->

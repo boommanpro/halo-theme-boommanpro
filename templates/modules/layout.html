@@ -7,7 +7,11 @@
 >
   <th:block th:replace="~{modules/head :: head(${title}, ${description}, ${type})}" />
 
-  <body>
+  <body
+    th:data-code-collapse="${theme.config.post.code_collapse ?: 'all'}"
+    th:data-code-lines="${theme.config.post.code_collapse_lines ?: 12}"
+    th:data-callouts="${theme.config.post.callouts_enabled == false ? 'off' : 'on'}"
+  >
     <a class="skip-link" href="#top">跳到正文</a>
     <div class="progress-bar" id="progressBar" aria-hidden="true"></div>
 

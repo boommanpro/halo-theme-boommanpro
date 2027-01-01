@@ -132,6 +132,16 @@
   // 动画延迟由模板按行内联指定（animation-delay）
 }
 
+// 逐行打字是首屏入场的一部分：本标签页放过一次（html.enter-done）或没有脚本时，各行直接显示，
+// 不然每次回到首页终端都会从头再打一遍
+html.enter-done .t-line,
+html.enter-done .t-out,
+html:not(.js) .t-line,
+html:not(.js) .t-out {
+  opacity: 1;
+  animation: none;
+}
+
 @keyframes term-in {
   to {
     opacity: 1;
@@ -1191,11 +1201,7 @@
     transition-duration: 0.01ms !important;
   }
 
-  .js [data-reveal] {
-    opacity: 1;
-    transform: none;
-  }
-
+  // 入场元素在减弱动效时的处理跟 _base.scss 里的入场规则放在一起；这里只补终端各行
   .t-line,
   .t-out {
     opacity: 1;

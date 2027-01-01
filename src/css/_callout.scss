@@ -1,0 +1,122 @@
+// ============================================================
+// ④ 提示组件（Callouts）：GitHub Alerts 写法，脚本把 > [!NOTE] 这类引用块就地转换
+// ============================================================
+
+:root {
+  --cl-note: #3b6c8f;
+  --cl-tip: #2f7d64;
+  --cl-important: #6f4b84;
+  --cl-warning: #a8760b;
+  --cl-caution: #b3312b;
+}
+
+[data-theme="dark"] {
+  --cl-note: #7fb0d0;
+  --cl-tip: #7cc5a6;
+  --cl-important: #c0a0d4;
+  --cl-warning: #d9a93f;
+  --cl-caution: #e3847c;
+}
+
+.post-content .callout {
+  --cl: var(--ink-3);
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--cl) 28%, transparent);
+  border-left: 3px solid var(--cl);
+  background: color-mix(in srgb, var(--cl) 7%, transparent);
+  padding: 14px 20px 14px 18px;
+  color: var(--ink);
+  font-weight: 400;
+
+  // 类型色：特异度要压过上面带 --cl 兜底值的规则
+  &.callout--note {
+    --cl: var(--cl-note);
+  }
+
+  &.callout--tip {
+    --cl: var(--cl-tip);
+  }
+
+  &.callout--important {
+    --cl: var(--cl-important);
+  }
+
+  &.callout--warning {
+    --cl: var(--cl-warning);
+  }
+
+  &.callout--caution {
+    --cl: var(--cl-caution);
+  }
+
+  > * + * {
+    margin-top: 0.6em;
+  }
+
+  ul,
+  ol {
+    padding-left: 1.4em;
+  }
+
+  // 组件里的代码块与外面一致，只是略紧凑
+  figure.cb {
+    margin-top: 0.8em;
+  }
+}
+
+.callout-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--cl);
+  line-height: 1.4;
+
+  svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+  }
+
+  .cl-zh {
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    letter-spacing: 0.08em;
+    color: var(--cl);
+  }
+
+  .cl-en {
+    opacity: 0.7;
+  }
+
+  .cl-caret {
+    margin-left: auto;
+    font-size: 12px;
+    transition: transform 0.2s;
+  }
+}
+
+// 默认收起的：只剩一行标签，点一下展开
+.callout.is-folded {
+  > :not(.callout-label) {
+    display: none;
+  }
+
+  .callout-label {
+    margin-bottom: 0;
+    cursor: pointer;
+  }
+
+  .cl-caret {
+    transform: rotate(-90deg);
+  }
+}
+
+@media (max-width: 720px) {
+  .post-content .callout {
+    padding: 12px 14px;
+  }
+}

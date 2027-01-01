@@ -9,6 +9,8 @@ import { initToc } from './js/toc.js';
 import { initHighlight } from './js/highlight.js';
 import { initSearch } from './js/search.js';
 import { initPicks } from './js/picks.js';
+import { initCallouts } from './js/callout.js';
+import { initCodeBlocks } from './js/codeblock.js';
 
 // 3D 作者像：three.js 和模型都比较大，只有页面里真的有它（目前是首页的「关于」）才去加载
 function initAvatar() {
@@ -17,6 +19,16 @@ function initAvatar() {
     .then((avatar) => avatar.initAvatar())
     .catch(() => {
       /* 加载不了就保留静态作者像 */
+    });
+}
+
+// 批注 + 评论区：只有文章页用得到，页面里有它们的位置才去加载
+function initPostExtras() {
+  if (!document.querySelector('.anno-pane, .cw-list')) return;
+  import('./js/post-extras.js')
+    .then((m) => m.initPostExtras())
+    .catch(() => {
+      /* 加载失败：正文照常可读，只是没有批注和评论 */
     });
 }
 
@@ -30,7 +42,11 @@ function boot() {
   initNavDrop();
   initHomeSkills();
   initToc();
+  // 正文增强：提示组件和代码块先改 DOM，批注再按改完后的正文定位段落
+  initCallouts();
+  initCodeBlocks();
   initHighlight();
+  initPostExtras();
   initSearch();
   initPicks();
   initAvatar();

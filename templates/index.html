@@ -19,13 +19,14 @@
                secondaryUrl = ${theme.config.hero.cta_secondary_url}"
     >
       <!-- ==================== Hero ==================== -->
+      <!-- 首屏五个元素用 data-enter（首屏入场，每个标签页只放一次，见 src/js/reveal.js）；首屏以下的区块仍用 data-reveal 滚动入场 -->
       <section class="hero" aria-label="开篇">
         <div class="container">
           <div class="hero-grid">
             <div class="hero-copy">
-              <h1 class="hero-title" data-reveal style="--d:.08s" th:utext="${theme.config.hero.title}"></h1>
-              <p class="hero-sub" data-reveal style="--d:.16s" th:text="${theme.config.hero.subtitle}"></p>
-              <div class="hero-cta" data-reveal style="--d:.24s">
+              <h1 class="hero-title" data-enter style="--d:.08s" th:utext="${theme.config.hero.title}"></h1>
+              <p class="hero-sub" data-enter style="--d:.16s" th:text="${theme.config.hero.subtitle}"></p>
+              <div class="hero-cta" data-enter style="--d:.24s">
                 <a class="btn btn-solid" th:href="${theme.config.hero.cta_primary_url}" th:text="${theme.config.hero.cta_primary_text}"></a>
                 <a
                   class="btn btn-ghost"
@@ -37,7 +38,7 @@
               </div>
             </div>
 
-            <div class="hero-terminal" data-reveal style="--d:.2s">
+            <div class="hero-terminal" data-enter style="--d:.2s">
               <div class="terminal" role="img" aria-label="终端演示">
                 <div class="terminal-bar">
                   <span class="t-dot"></span><span class="t-dot"></span><span class="t-dot"></span>
@@ -68,7 +69,7 @@
 
           <!-- 服务端直接渲染真实数字：原实现为占位符 00 + JS 滚动，首屏会有闪跳且爬虫读到 00。
                勾选「实时统计」的项（旧配置里名为「写作存档」的项）现算技术刊的文章数，不含生活刊和拾贝，避免配置数字过期。 -->
-          <div class="hero-stats" data-reveal style="--d:.15s" th:if="${theme.config.hero.stats != null}">
+          <div class="hero-stats" data-enter style="--d:.15s" th:if="${theme.config.hero.stats != null}">
             <div class="stat" th:each="s : ${theme.config.hero.stats}">
               <div class="stat-no">
                 <span

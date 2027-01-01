@@ -11,6 +11,8 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 76px;
+  // 和 body 同一张纸：macOS 回弹露出的区域、页面比视口矮时的下方，都不再是浏览器的默认白底
+  background: var(--bg);
 }
 
 body {
@@ -186,7 +188,21 @@ img {
 }
 
 // ---------- 入场动效 ----------
-// 仅当脚本可用（html.js）时才先隐藏，由 IntersectionObserver 进入视口后显示
+// 仅当脚本可用（html.js）时才先隐藏；两种入场的分工见 src/js/reveal.js
+// 首屏入场：只在本次会话还没放过时隐藏（放过的那次由内联脚本给 html 记上 enter-done），首帧即完整显示
+.js:not(.enter-done) [data-enter] {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.75s ease, transform 0.75s cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition-delay: var(--d, 0s);
+}
+
+.js:not(.enter-done) [data-enter].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+// 滚动入场：进入视口前隐藏；.is-instant 是加载时就在视口里的，直接显示、不做过渡
 .js [data-reveal] {
   opacity: 0;
   transform: translateY(26px);
@@ -199,15 +215,46 @@ img {
   transform: none;
 }
 
+.js [data-reveal].is-instant {
+  transition: none;
+}
+
 // 手机上位移和时长减半，取消逐行延迟
 @media (max-width: 720px) {
-  .js [data-reveal]:not(.is-in) {
+  .js [data-reveal]:not(.is-in),
+  .js:not(.enter-done) [data-enter]:not(.is-in) {
     transform: translateY(8px);
   }
 
-  .js [data-reveal] {
+  .js [data-reveal],
+  .js:not(.enter-done) [data-enter] {
     transition-duration: 0.3s;
     transition-delay: 0s;
+  }
+}
+
+// 跟随系统「减弱动态效果」：首帧起就完整显示，不等脚本
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal],
+  .js:not(.enter-done) [data-enter] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// ---------- 页面间过渡（跨文档 View Transition）----------
+// 整页跳转默认是「旧页消失 → 新页出现」的硬切。这里让浏览器保留旧页的快照，等新页画好后交叉淡入，
+// 中间不再露出空白。Chrome / Edge 126+、Safari 18.2+ 支持，其余浏览器原样硬切，不需要脚本。
+// 两页都要声明才生效；地址栏输入、书签、刷新不走过渡。跟随系统「减弱动态效果」时关闭。
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  // 默认交叉淡入 0.25s，收紧到 0.16s，免得跳转显得拖沓
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.16s;
   }
 }
 

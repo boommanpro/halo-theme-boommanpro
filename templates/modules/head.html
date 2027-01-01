@@ -155,6 +155,11 @@
         root.dataset.theme = t;
         root.setAttribute('data-color-scheme', t);
         root.classList.add('js');
+        // 首屏入场（[data-enter]）每个标签页只放一次：本次会话里放过就先记上 enter-done，
+        // 样式表不再把首屏藏起来，首帧即完整显示；否则从别的页面回到首页又会先空一下再浮出来
+        try {
+          if (sessionStorage.getItem('bp-enter') === '1') root.classList.add('enter-done');
+        } catch (e) {}
         // 入场动效依赖 main.js；它没能执行时到点取消隐藏，保证内容可见
         setTimeout(function () {
           if (!root.dataset.jsReady) root.classList.remove('js');

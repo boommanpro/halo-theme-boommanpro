@@ -10,12 +10,43 @@
   .post-comment,
   .post-nav,
   .related-posts,
-  .picks-toolbar {
+  .picks-toolbar,
+  .anno-pane,
+  .anno-drawer,
+  .anno-backdrop,
+  .anno-fab,
+  .anno-pill {
     display: none !important;
   }
 
+  // 打印时右栏不出现，正文也不再给右栏留位
+  .post-layout.has-anno {
+    display: block;
+  }
+
+
+  // 打印时代码块和收起的提示组件一律展开；批注只留文字，不带底色和框
+  .cb-body {
+    display: block !important;
+  }
+
+  .callout:not(.callout--note) {
+    break-inside: avoid;
+  }
+
+  .callout.is-folded > :not(.callout-label) {
+    display: block !important;
+  }
+
+  .post-content .anno,
+  .post-content .anno-sel {
+    background: none;
+    box-shadow: none;
+  }
+
   // 入场动效依赖脚本；打印时一律可见
-  [data-reveal] {
+  [data-reveal],
+  [data-enter] {
     opacity: 1 !important;
     transform: none !important;
   }

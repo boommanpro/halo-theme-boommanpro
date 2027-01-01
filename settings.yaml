@@ -447,6 +447,53 @@ spec:
           name: copyright
           label: 版权声明
           value: "本文采用 CC BY 4.0 许可协议，转载请注明出处。"
+        - $formkit: radio
+          name: anno_enabled
+          label: 段落批注
+          value: true
+          options:
+            - label: 开启
+              value: true
+            - label: 关闭
+              value: false
+          help: 开启后文章页右栏由「目录 + 批注」组成：读者划选正文里的任意文字就能批注，批注像 Word 的页边批注一样贴在段落旁边，可以逐级回复；窄屏改为弹层。批注存在 Halo 的评论里（文末评论区有「全文批注」页签汇总），在「评论组件可用且文章允许评论」时才出现
+        - $formkit: radio
+          name: comment_style
+          label: 文末评论的样式
+          value: theme
+          options:
+            - label: 主题渲染（与批注同一套样式，作者评论有朱砂标记）
+              value: theme
+            - label: 官方评论组件（评论组件插件自带的样子）
+              value: widget
+          help: 只在开启段落批注时有意义；两种方式的数据是同一份评论
+        - $formkit: radio
+          name: code_collapse
+          label: 代码块默认收起
+          value: all
+          options:
+            - label: 全部收起（点标题栏展开）
+              value: all
+            - label: 只收起超过阈值行数的
+              value: long
+            - label: 不收起，只加标题栏
+              value: none
+          help: 每个代码块都有标题栏（标题 · 语言 · 行数 + 复制）。标题取自代码首行的「// 标题：xxx」或「# 标题：xxx」，没有就取紧挨着的上一级标题；读者展开过的块会记在本地
+        - $formkit: number
+          name: code_collapse_lines
+          label: 收起阈值（行数）
+          value: 12
+          help: 只在「只收起超过阈值行数的」时生效
+        - $formkit: radio
+          name: callouts_enabled
+          label: 提示组件（> [!NOTE] 写法）
+          value: true
+          options:
+            - label: 开启
+              value: true
+            - label: 关闭
+              value: false
+          help: 引用块第一行写 [!NOTE] / [!TIP] / [!IMPORTANT] / [!WARNING] / [!CAUTION]（后面加 - 默认收起），渲染成带图标的提示组件
 
     - group: footer
       label: 页脚
